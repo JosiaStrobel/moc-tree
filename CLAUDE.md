@@ -53,6 +53,8 @@ Erstellt aus dem eigenen Obsidian-Plugin-Preset (basiert auf dem Obsidian Sample
 - **Kein `processFrontMatter` für Notizen, die dem Nutzer gehören.** Es schreibt das ganze Frontmatter neu, auch ohne Änderung (entfernt Kommentare, `007` → `7`, Flow-Listen → Block, `>` → `|`, Anführungszeichen und Einrückung vereinheitlicht).
 - Stattdessen zeilenweise per `this.app.vault.process`: nur die betroffenen Zeilen ändern, Einrückung, Quoting und Zeilenenden übernehmen. Bei unsicheren Formen nicht schreiben, sondern überspringen und melden. Vorlage: `frontmatter_lines.ts` / `yaml_scalar.ts` aus MOC Tree (mit Tests) übernehmen statt neu schreiben.
 - `processFrontMatter` nur für Dateien, die das Plugin vollständig selbst erzeugt und verwaltet.
+- **Feld- und Wertnamen auf Englisch** (entschieden 2026-11-30, gilt für alle meine Plugins): Frontmatter-Felder, feste Werte und Namen von Code-Blöcken, die ein Plugin liest oder schreibt, englisch, kebab-case, ohne Umlaute. Allgemeine Wörter bekommen ein Präfix (`card-style` statt `style`). Als Werte die internen Namen aus dem Code, dann braucht es keine Übersetzungstabellen. Deutsch bleiben nur Inhalte (Namen, Titel) und Syntax im Notiztext, die zum deutschen Inhalt gehört (z. B. `b:Joh 3,16`).
+- Vorhandene deutsche Felder werden pro Plugin **einmal ohne Übergangszeit** umgestellt: Zuordnung alt → neu im Konzept abstimmen, einmaliger Migrationsbefehl (zeilenweise, siehe oben), Umstellung an einem Termin gemeinsam mit dem Nutzer (`git diff` prüfen). Auf dem Tablet zuerst das Plugin aktualisieren, dann synchronisieren. Vorbild: bible-annotating, `docs/bibel-plugin-konzept.md`, Abschnitt „Frontmatter auf Englisch“.
 
 ### Touch, Stift, Tablet
 
