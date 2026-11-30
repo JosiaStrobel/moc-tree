@@ -61,6 +61,7 @@ Erstellt aus dem eigenen Obsidian-Plugin-Preset (basiert auf dem Obsidian Sample
 - Standard-Geste: kurz tippen = Hauptaktion, gedrückt halten (0,4–0,5 s, kurze Vibration) = Menü oder Details; Rechtsklick und Hovern mit Maus zeigen dasselbe. Abbruch bei Bewegung > 10 px.
 - Klicks per `addEventListener('click')` bzw. `registerDomEvent(…, 'click', …)`, nicht `onClickEvent` (reagiert auch auf Rechtsklick über `auxclick`).
 - Wird nach Gedrückthalten neu gezeichnet, landen Androids nachfolgendes `click` und Long-Press-`contextmenu` auf dem Element, das jetzt dort liegt: `click` nur nach eigenem `pointerdown` werten, `contextmenu` kurz nach einem Touch-/Stift-Druck ignorieren.
+- Menüpunkte, Schalter und Knöpfe, die nicht selbsterklärend sind, bekommen einen kurzen Tooltip: am PC per Hovern (`setTooltip`), am Tablet per Gedrückthalten (Label einblenden, der Klick nach dem Gedrückthalten löst nichts aus). Bei Obsidian-Menüs braucht das das interne `MenuItem.dom`/`Menu.dom` (mit Rückfall: ohne Tooltip). Vorlage: `item_tooltip` / `menu_tooltips` in bible-annotating, `src/views/menu_tooltips.ts`, mit `src/views/long_press_labels.ts`.
 - Obsidians Hover-Popup zeigt mit Finger und Stift wenig: eigenes Feld unter dem Element, schließt beim Tippen daneben.
 - Stift über `pointerType: 'pen'` bei `pointerdown` erkennen (Android-WebView liefert kein `touchType`). Während der Stift aufliegt Fingereingaben ignorieren (Handballen).
 - Wisch- und Ziehgesten an Griffen oder Zeichenflächen nicht weiterreichen (sonst öffnet Obsidian die Seitenleisten); `touch-action: none` für Gleitgesten.
@@ -74,6 +75,7 @@ Erstellt aus dem eigenen Obsidian-Plugin-Preset (basiert auf dem Obsidian Sample
 - Schwere Arbeit (Index aufbauen, Dateien scannen) erst nach `workspace.onLayoutReady`; Reaktionen auf `metadataCache`-/Vault-Events entprellen (300 ms – 3 s).
 - Große Daten stückweise laden und cachen, nie alles auf einmal (Speicher auf dem Tablet).
 - Live Preview über ein CodeMirror-ViewPlugin; `@codemirror/*` nur als devDependency, Versionen an die von `obsidian` angleichen.
+- Menüs, die offen bleiben (Schalter umschalten, Auswahl-Zeile „Bezeichnung: Wert“, Tippen öffnet die Optionen darüber): Obsidian schließt ein `Menu` bei jedem Eintrag-Klick, `setSubmenu` ist intern. Muster: im `onClick` das Menü sofort neu öffnen, Zustand dabei neu lesen (Menü über eine `build()`-Funktion statt Momentaufnahme). Auswahl-Zeile: Hauptmenü sofort neu öffnen, Auswahlmenü per `setTimeout` darüber an der Zeile; `mousedown`/`click` im Auswahlmenü per `stopPropagation` vom Fenster fernhalten (sonst schließt das Hauptmenü als „Klick außerhalb“); in `onHide` altes Hauptmenü schließen und neu öffnen, im selben Schritt (kein Flackern). Schwäche: braucht das interne `Menu.dom`; fehlt es, flackert es nur kurz. Vorlage: `open_card_menu` / `add_choice_item` in bible-annotating, `src/views/reader_header.ts`, Hilfsfunktionen in `src/views/menu_tooltips.ts`.
 - Interne, undokumentierte APIs nur mit Rückfall verwenden und unter „Bekannte Probleme“ in `progress.md` notieren (nach Obsidian-Updates prüfen).
 
 ### Zusammenspiel mit meinen anderen Plugins und KI
