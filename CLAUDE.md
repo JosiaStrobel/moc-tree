@@ -66,7 +66,8 @@ Erstellt aus dem eigenen Obsidian-Plugin-Preset (basiert auf dem Obsidian Sample
 - Stift über `pointerType: 'pen'` bei `pointerdown` erkennen (Android-WebView liefert kein `touchType`). Während der Stift aufliegt Fingereingaben ignorieren (Handballen).
 - Wisch- und Ziehgesten an Griffen oder Zeichenflächen nicht weiterreichen (sonst öffnet Obsidian die Seitenleisten); `touch-action: none` für Gleitgesten.
 - Androids Zielkorrektur trifft gern das Nachbarelement: Trefferflächen großzügig, kleine Elemente nicht direkt nebeneinander.
-- Dialoge auf Mobilgeräten oben (Tastatur), Zahlen mit −/+ statt nur Tippen; lange Ansichten unten mit Platz zum Weiterscrollen.
+- Alles mit Texteingabe (Dialoge, Eingabefelder in Panels oder Popups) auf Mobilgeräten **ganz oben statt mittig** anzeigen, damit die Bildschirmtastatur Platz hat und Feld und Bestätigen-Knopf sichtbar bleiben. Muster für Modals: Klasse an `this.containerEl`, dazu CSS `.is-mobile .modal-container.<klasse> { align-items: flex-start }` und für `.modal` `margin-top: calc(var(--safe-area-inset-top) + var(--size-4-4))`. Vorlage: `moc-tree-top-modal` in MOC Tree (`styles.css`).
+- Zahlen mit −/+ statt nur Tippen; lange Ansichten unten mit Platz zum Weiterscrollen.
 - Drag & Drop nur am Desktop. Unter Wayland liefern Drag-Events keine Tastenzustände: Modifier beim `pointerdown` merken.
 
 ### Obsidian-Eigenheiten

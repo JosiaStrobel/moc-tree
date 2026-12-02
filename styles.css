@@ -6,6 +6,15 @@
 	padding-top: var(--size-4-2);
 }
 
+/* Dialogs with text input sit at the top on mobile, clear of the on-screen keyboard. */
+.is-mobile .modal-container.moc-tree-top-modal {
+	align-items: flex-start;
+}
+
+.is-mobile .modal-container.moc-tree-top-modal .modal {
+	margin-top: calc(var(--safe-area-inset-top) + var(--size-4-4));
+}
+
 /* ---------------------------------------------------------------- structure sidebar */
 
 .moc-tree-view {
@@ -313,6 +322,12 @@
 
 .moc-tree-header .search-input-container {
 	width: 100%;
+}
+
+/* Obsidian pins drawer toolbars to the bottom on phones (position: absolute); inside the
+   sticky header that would cover the search field, so keep the toolbar in the flow. */
+.is-phone .workspace-drawer .moc-tree-header .moc-tree-toolbar {
+	position: static;
 }
 
 /* Active note: slim accent bar and a light accent tint instead of a heavy fill. */

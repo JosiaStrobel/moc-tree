@@ -87,3 +87,5 @@ _Archiv: abgeschlossene Schritte und ältere Sitzungsnotizen, chronologisch. Wir
 - 2026-11-10: Konzeptfragen geklärt (freigegebene Ordner statt Tag), `processFrontMatter` verworfen, Einstellungen, Frontmatter-Zeilenmodul und Befehle „Neue Notiz“/„Neue Ordner-Notiz“ umgesetzt und getestet. Zufallssuffix auf zwei Ziffern umgestellt, danach Trennstrich entfernt (`2026111009123048`); ältere Testnotizen mit Strich oder Buchstaben-Suffix bleiben gültig, der Dateiname ist für die Struktur egal. Zyklus-Ersatzwurzel und genauere Waisen-Definition ins Konzept übernommen.
 - 2026-11-11: Erster Commit `f698474` (lokal, kein Remote).
 - 2026-11-11: Papierkorb, „Hier ablegen“ und Strukturdatei für KI-Werkzeuge umgesetzt, getestet und committet.
+
+- 2026-11-11: Zusammenspiel mit `bible-annotating` geklärt. Kopplung nur über Frontmatter-Konventionen, moc-tree bleibt unverändert. bible-annotating schreibt eigene Notizen jetzt zeilenweise (kein `processFrontMatter` mehr außer bei Kapitel-/Buch-Notizen), bevorzugt `title` in der Anzeige und legt Themen-Notizen mit `title`/`aliases` an. Empfehlung: `Bibel/` nicht freigeben, `Bibelstudium/Themen` kann freigegeben werden.

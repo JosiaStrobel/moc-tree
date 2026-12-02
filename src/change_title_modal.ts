@@ -16,6 +16,7 @@ export class ChangeTitleModal extends Modal {
 	}
 
 	onOpen(): void {
+		this.containerEl.addClass('moc-tree-top-modal');
 		this.setTitle(t('modal.change_title.title'));
 		new Setting(this.contentEl).setName(t('modal.new_note.note_title')).addText((text) => {
 			text.setValue(this.value).onChange((value) => {

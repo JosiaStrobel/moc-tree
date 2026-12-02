@@ -32,6 +32,7 @@ export class NewNoteModal extends Modal {
 	}
 
 	onOpen(): void {
+		this.containerEl.addClass('moc-tree-top-modal');
 		this.setTitle(t(this.is_folder ? 'modal.new_folder.title' : 'modal.new_note.title'));
 		let file_name_input: HTMLInputElement | undefined;
 
