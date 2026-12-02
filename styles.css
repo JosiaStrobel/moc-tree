@@ -404,9 +404,15 @@
 
 /* ---------------------------------------------------------------- calmer tree */
 
-/* Top-level folders read like chapter headings. */
+/* Top-level folders read like chapter headings, with a small gap between them. */
 .moc-tree-view .moc-tree-root {
-	margin-top: var(--size-4-3);
+	margin-top: var(--size-2-2);
+}
+
+/* The gap above a top-level folder belongs to its row as drop area (no dead spot). */
+.moc-tree-view .moc-tree-root > .tree-item-self.moc-tree-row::before {
+	top: calc(-1px - var(--size-2-2));
+	height: calc(1px + var(--size-2-2));
 }
 
 .moc-tree-view .moc-tree-root:first-child {
