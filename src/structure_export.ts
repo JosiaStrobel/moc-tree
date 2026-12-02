@@ -67,15 +67,22 @@ function render_intro(ctx: ExportContext): string[] {
 	];
 }
 
-/** Explanation above the tree. */
-function tree_help(ctx: ExportContext): string {
+/** Explanation above the tree; names the start folder if one is active. */
+function tree_help(index: StructureIndex, ctx: ExportContext): string {
+	const start_note = index.start === null ? undefined : index.notes.get(index.start);
+	const start = start_note
+		? `\nThe first folder, ${start_note.title ?? start_note.basename} — ` +
+			`${code(in_inbox(start_note.path, start_note.basename, ctx.inbox) ? start_note.basename : start_note.path)}, is the start folder: its ` +
+			'entries are the top level in the sidebar (in this order), the folder itself is hidden there.'
+		: '';
 	return (
 		'Only folder notes, indented by depth, in the order of the folder lists. Each line:\n' +
 		'title — file [markers] (number of notes directly inside). The notes themselves are listed in\n' +
 		'`notes.md`: search its "Folders" column for the folder\'s file name.\n' +
 		`A bare file name like \`2026111009123048\` means \`${ctx.inbox === '' ? '' : `${ctx.inbox}/`}2026111009123048.md\`` +
 		` (folder for new notes: ${inbox_label(ctx.inbox)});\n` +
-		'other notes are given with their full path. A folder in several folders appears in each of them.'
+		'other notes are given with their full path. A folder in several folders appears in each of them.' +
+		start
 	);
 }
 
@@ -186,7 +193,7 @@ function render_notes(index: StructureIndex, ctx: ExportContext): string {
 /** Complete file contents; identical input gives identical output (no timestamps). */
 export function render_structure_export(index: StructureIndex, ctx: ExportContext): ExportFiles {
 	const tree = new TreeWriter(index, ctx.inbox);
-	tree.section('Tree', tree_help(ctx), index.roots, '(no folder notes yet)', { folders_only: true });
+	tree.section('Tree', tree_help(index, ctx), index.roots, '(no folder notes yet)', { folders_only: true });
 	tree.section('Orphans', 'Managed notes that are in no folder.', index.orphans, '(none)');
 	tree.section('Trash', 'Trashed notes with their entries.', index.trash, '(empty)', { in_trash: true });
 	return new Map([

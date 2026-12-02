@@ -32,8 +32,13 @@ export interface StructureIndex {
 	children: ReadonlyMap<string, readonly ChildLink[]>;
 	/** Distinct parent MOCs per note path. */
 	parents: ReadonlyMap<string, readonly string[]>;
-	/** Top-level MOCs: managed MOCs without parent, plus one MOC per otherwise unreachable cycle. */
+	/**
+	 * Top-level MOCs: the start MOC first (if active), then managed MOCs without parent sorted by name,
+	 * plus one MOC per otherwise unreachable cycle.
+	 */
 	roots: readonly string[];
+	/** Active start MOC: hidden in the sidebar, its children form the ordered top level; null if off or unusable. */
+	start: string | null;
 	/** Managed normal notes not reachable from any root and not in the trash. */
 	orphans: readonly string[];
 	/** Top-level entries of the trash section: trashed notes not below another trashed note. */
@@ -105,8 +110,17 @@ function mark_reachable(
 	}
 }
 
-/** Build the index from all managed notes and the outside notes the structure lists point to. */
-export function build_structure_index(inputs: readonly NoteInput[]): StructureIndex {
+/** The start MOC if it is a managed, untrashed MOC; null otherwise (setting off or unusable). */
+function usable_start(notes: ReadonlyMap<string, NoteInput>, start_path: string): string | null {
+	const note = notes.get(start_path);
+	return note?.managed && note.children !== null && !note.trashed ? start_path : null;
+}
+
+/**
+ * Build the index from all managed notes and the outside notes the structure lists point to.
+ * `start_path` names the start MOC setting ('' = off).
+ */
+export function build_structure_index(inputs: readonly NoteInput[], start_path = ''): StructureIndex {
 	const notes = new Map(inputs.map((note) => [note.path, note]));
 	const children = new Map<string, ChildLink[]>();
 	const parents = new Map<string, string[]>();
@@ -125,10 +139,12 @@ export function build_structure_index(inputs: readonly NoteInput[]): StructureIn
 
 	const trashed = (path: string) => notes.get(path)?.trashed ?? false;
 	const managed_mocs = [...children.keys()].filter((path) => notes.get(path)?.managed && !trashed(path));
+	const start = usable_start(notes, start_path);
 	const roots = sort_by_name(
-		managed_mocs.filter((path) => !parents.has(path)),
+		managed_mocs.filter((path) => !parents.has(path) && path !== start),
 		notes,
 	);
+	if (start !== null) roots.unshift(start);
 	const visited = new Set<string>();
 	for (const root of roots) mark_reachable(root, children, visited, trashed);
 
@@ -155,7 +171,7 @@ export function build_structure_index(inputs: readonly NoteInput[]): StructureIn
 		notes,
 	);
 
-	return { notes, children, parents, roots, orphans, trash: trash_tops(trashed_paths, children), in_trash };
+	return { notes, children, parents, roots, start, orphans, trash: trash_tops(trashed_paths, children), in_trash };
 }
 
 /** Trashed notes that are not below another trashed note; one per cycle of trashed folders. */

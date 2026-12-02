@@ -1,7 +1,7 @@
 import { clean_folder_path, is_hidden_path, is_in_folders } from './scope';
 
 /** Current version of the stored settings format. */
-export const SETTINGS_SCHEMA_VERSION = 7;
+export const SETTINGS_SCHEMA_VERSION = 8;
 
 /** How new notes get their file name. */
 export const FILE_NAMING_MODES = ['timestamp', 'ask'] as const;
@@ -32,6 +32,8 @@ export interface PluginSettings {
 	aiFolder: string;
 	/** Keep a local Markdown overview of the structure for AI tools. */
 	structureFile: boolean;
+	/** Folder note whose children form the ordered top level; empty = off (top level sorted by name). */
+	startMoc: string;
 }
 
 /** Defaults for missing or invalid settings. */
@@ -46,6 +48,7 @@ export const DEFAULT_SETTINGS: Readonly<PluginSettings> = {
 	trashTag: 'papierkorb',
 	aiFolder: '.ai-context',
 	structureFile: false,
+	startMoc: '',
 };
 
 /** True for plain objects. */
@@ -93,8 +96,8 @@ function parse_folder_list(raw: unknown): string[] {
 export function parse_settings(raw: unknown): PluginSettings {
 	const settings: PluginSettings = { ...DEFAULT_SETTINGS, watchedFolders: [], shownFolders: [] };
 	if (!is_record(raw)) return settings;
-	// Schema 1 only had the template's example setting; schemas 2 to 6 lacked treeSize, trashTag, structureFile,
-	// shownFolders or aiFolder (defaults apply; schema 6 wrote to the fixed folder .moc-tree).
+	// Schema 1 only had the template's example setting; schemas 2 to 7 lacked treeSize, trashTag, structureFile,
+	// shownFolders, aiFolder or startMoc (defaults apply; schema 6 wrote to the fixed folder .moc-tree).
 	if (typeof raw.newNoteFolder === 'string') {
 		settings.newNoteFolder = clean_folder_path(raw.newNoteFolder);
 	}
@@ -114,5 +117,6 @@ export function parse_settings(raw: unknown): PluginSettings {
 		settings.aiFolder = clean_folder_path(raw.aiFolder);
 	}
 	if (typeof raw.structureFile === 'boolean') settings.structureFile = raw.structureFile;
+	if (typeof raw.startMoc === 'string') settings.startMoc = clean_folder_path(raw.startMoc);
 	return settings;
 }

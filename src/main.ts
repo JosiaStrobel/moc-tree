@@ -8,6 +8,7 @@ import { add_missing_titles } from './missing_titles';
 import { file_menu_handler } from './file_menu';
 import { DEFAULT_SETTINGS, parse_settings, type PluginSettings } from './settings';
 import { SettingsTab } from './settings_tab';
+import { file_at } from './structure_actions';
 import { StructureExportWriter } from './structure_export_writer';
 import { StructureStore } from './structure_store';
 import { STRUCTURE_VIEW_TYPE, StructureView } from './structure_view';
@@ -37,6 +38,7 @@ export default class MainPlugin extends Plugin {
 		this.registerMarkdownPostProcessor(title_link_post_processor(this.app, this.structure));
 		this.registerEditorExtension(title_link_extension(this.app, this.structure));
 		this.registerEditorSuggest(new LinkSuggest(this.app, this.structure));
+		this.registerEvent(this.app.vault.on('rename', (file, old_path) => void this.follow_start_moc(file.path, old_path)));
 		this.registerEvent(this.app.workspace.on('file-menu', file_menu_handler(this.app, () => this.settings)));
 		this.addCommand({
 			id: 'new-note',
@@ -46,7 +48,19 @@ export default class MainPlugin extends Plugin {
 		this.addCommand({
 			id: 'new-folder',
 			name: t('command.new_folder'),
-			callback: () => void open_new_note_dialog(this.app, this.settings, true),
+			// Without a chosen parent, new folders join the ordered top level of the start MOC.
+			callback: () =>
+				void open_new_note_dialog(this.app, this.settings, true, file_at(this.app, this.structure.get_index().start)),
+		});
+		this.addCommand({
+			id: 'open-start-moc',
+			name: t('command.open_start'),
+			checkCallback: (checking) => {
+				const file = file_at(this.app, this.structure.get_index().start);
+				if (!file) return false;
+				if (!checking) void this.app.workspace.getLeaf(false).openFile(file);
+				return true;
+			},
 		});
 		this.registerView(STRUCTURE_VIEW_TYPE, (leaf) => new StructureView(leaf, this.structure, () => this.settings));
 		this.addRibbonIcon('list-tree', t('command.open_structure'), () => void open_structure_view(this.app));
@@ -107,6 +121,13 @@ export default class MainPlugin extends Plugin {
 				return true;
 			},
 		});
+	}
+
+	/** Keep the start MOC setting pointing at its note when the note is renamed or moved. */
+	private async follow_start_moc(path: string, old_path: string): Promise<void> {
+		if (old_path !== this.settings.startMoc) return;
+		this.settings = { ...this.settings, startMoc: path };
+		await this.save_settings();
 	}
 
 	/** Load and validate settings from data.json. */

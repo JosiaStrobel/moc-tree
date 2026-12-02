@@ -58,7 +58,7 @@ Freier Text der MOC. Links hier, z. B. zu [[2026111012000383|Mathematik]], sind 
 - **Struktur vs. Querverweis:** Struktur = Links in `children`. Alle Links im Text, in MOCs wie in normalen Notizen, sind Querverweise.
 - **Echte Links:** Links in Eigenschaften sind klickbar, erscheinen im Graph und in den Backlinks und werden beim Umbenennen angepasst. Im YAML stehen sie in Anführungszeichen, die Eigenschaft ist vom Typ Liste.
 - **Mehrere Eltern:** Eine Notiz kann in mehreren `children`-Listen stehen und taucht dann in mehreren Ordnern auf, in jedem mit eigener Position. Das ist ein bewusster Grund für children statt einer up-Eigenschaft, denn up kennt keine Reihenfolge pro Ordner. Die Seitenleiste zeigt dann ein dezentes Symbol mit der Anzahl der Ordner; Tooltip und Tippen nennen die anderen Ordner.
-- **Mehrere Wurzeln:** Es gibt keine Pflicht-Wurzel-MOC. Jede MOC, die in keiner `children`-Liste steht, erscheint auf der obersten Ebene. Hängen MOCs nur in einem Zyklus (A in B, B in A), erscheint ersatzweise eine davon oben, damit nichts unsichtbar wird.
+- **Mehrere Wurzeln:** Es gibt keine Pflicht-Wurzel-MOC. Jede MOC, die in keiner `children`-Liste steht, erscheint auf der obersten Ebene. Hängen MOCs nur in einem Zyklus (A in B, B in A), erscheint ersatzweise eine davon oben, damit nichts unsichtbar wird. Die oberste Ebene ist alphabetisch; eine feste Reihenfolge gibt es optional über eine Start-MOC (6h).
 
 Vorteile: Der Core-Graph zeigt die Hierarchie ohne Tricks, das Plugin muss keine Einrückungen parsen, und Verschieben ändert nur zwei Frontmatter-Listen. Dafür gibt es mehr kleine MOC-Dateien, und die Gesamtstruktur steht nicht in einer einzelnen Datei.
 
@@ -95,6 +95,15 @@ Das MVP besteht aus einem Befehl für neue Notizen und einer Seitenleiste mit Ba
 6b. **Reihenfolge im Kontextmenü:** Neue Notiz hier, Neue Ordner-Notiz hier (nur Ordner) · Titel ändern, Umwandeln, Aus Ordner entfernen · seltene Punkte (Öffnen, In neuem Tab öffnen, Nach oben, Nach unten, Alle Unterordner auf-/zuklappen, Verschieben, Zusätzlich einordnen in); seltene Punkte stehen am PC nach Klick auf „Mehr …“ (das Menü öffnet sich an derselben Stelle erweitert neu, da die API offene Menüs nicht ändern kann), auf dem Tablet direkt unten. „Hier ablegen“ steht bei ausgewähltem Eintrag ganz oben in Akzentfarbe, auf PC und Tablet.
 6g. **Schnittstelle für andere Plugins** (z. B. Ripe, „Notiz anlegen“ für Aufgaben): öffentliches Feld `api` auf der Plugin-Klasse (wie bei Dataview), Typ `MocTreeApi` in `src/api.ts`, `version: 1` (steigt nur bei inkompatiblen Änderungen). `create_note(title, { interactive?, open? })` legt eine normale verwaltete Notiz nach den Einstellungen an (Ablageordner, Dateinamen-Schema, `title`/`aliases`), überschreibt nie (Konflikt → „Name 2“) und wirft bei Schreibfehlern. `interactive`: Dialog „Neue Notiz“ mit vorausgefülltem Titel (Titel, Synonyme, ggf. Dateiname änderbar), Abbrechen → `null`. Ohne Dialog wird beim Schema „Nachfragen“ der bereinigte Titel als Dateiname genommen (wie die Vorbelegung im Dialog), sonst die Zeitstempel-Nummer; ungültiger Titel (leer, mehrzeilig) → Fehler. `open` (Standard aus) öffnet die Notiz. Die Notiz wird nirgends eingeordnet (erscheint als Waise). MOC Tree kennt die aufrufenden Plugins nicht; diese prüfen selbst, ob MOC Tree aktiv ist (`app.plugins.getPlugin('moc-tree')?.api?.version === 1`), und fallen sonst auf ihr eigenes Verhalten zurück.
 
+6h. **Start-MOC für die oberste Ebene** (Einstellung, Standard leer = aus): Eine gewählte Ordner-Notiz (z. B. „Übersicht“) wird zur unsichtbaren Wurzel. Die Seitenleiste zeigt sie selbst nicht, ihre `children` bilden die oberste Ebene in der Reihenfolge ihrer Liste (Ordner und Notizen). Danach folgen wie bisher alphabetisch die übrigen MOCs ohne Eltern, damit nichts unsichtbar wird. Grund: Die Reihenfolge steht in einer Notiz statt in `data.json`, gilt also auch ohne Plugin, in Git und in der Strukturdatei, und es gibt keine zweite Liste, die beim Umbenennen nachgeführt werden müsste (verworfen: Pfadliste in `data.json`).
+   - Oben funktionieren „Nach oben“/„Nach unten“, Drag & Drop (auch zwischen die Einträge der Startliste) und „Aus Ordner entfernen“ wie in jedem Ordner; geschrieben wird die `children`-Liste der Start-MOC. „Aus Ordner entfernen“ macht einen Ordner zur alphabetischen Wurzel, eine Notiz zur Waise.
+   - Übrige Wurzeln (alphabetisch) und Waisen bekommen im Kontextmenü „Oben einreihen“ (hängt sie ans Ende der Startliste); per Ziehen geht es auch. Ist ein Eintrag per „Verschieben“/„Zusätzlich einordnen in“ ausgewählt, bieten alle Zeilen der obersten Ebene „Oben ablegen“ (ans Ende der Startliste, in Akzentfarbe neben „Hier ablegen“), damit auch verschachtelte Einträge ohne Ziehen nach oben kommen.
+   - Der Befehl „Neue Ordner-Notiz“ (ohne übergeordneten Ordner) hängt die neue MOC ans Ende der Startliste.
+   - Die Start-MOC selbst: öffnen per Befehl „Start-Ordner-Notiz öffnen“ (nur verfügbar, solange eine Start-MOC aktiv ist; ein Knopf in der Symbolleiste wurde als unnötig verworfen), sonst wie jede Notiz (Suche, `@@`, Schnellwechsler). Steht sie zusätzlich in einer anderen `children`-Liste, erscheint sie dort als normaler Ordner. Ein Zyklus über die Start-MOC wird wie andere Zyklen verhindert bzw. von „Struktur prüfen“ gemeldet.
+   - Fehlt die Start-MOC, ist sie keine Ordner-Notiz oder im Papierkorb, gilt das bisherige Verhalten (alle Wurzeln alphabetisch); die Einstellungsseite zeigt einen Hinweis. Umbenennen/Verschieben der Datei führt den Pfad in der Einstellung nach.
+   - Strukturdatei (6d): Die Start-MOC erscheint dort als normaler Wurzelordner, der Kopf nennt sie als oberste Ebene.
+   - Teilschritte: **6h-a** Einstellung (Settings-Schema 8, Auswahl aus Ordner-Notizen, Pfad nachführen) und Index (Reihenfolge der Wurzeln, reine Funktion mit Tests); **6h-b** Seitenleiste (Start-MOC ausblenden, Umsortieren, Ziehen, „Oben einreihen“); **6h-c** „Neue Ordner-Notiz“ oben, „Start-MOC öffnen“, Strukturdatei und „Struktur prüfen“.
+
 **Einstellungen**
 
 - **Ablageordner** für neu angelegte Notizen (Standard: `Zettel`; fehlt er, wird er beim ersten Anlegen erstellt). Ist die Vault-Wurzel gewählt, ist der ganze Vault verwaltet.
@@ -105,6 +114,7 @@ Das MVP besteht aus einem Befehl für neue Notizen und einer Seitenleiste mit Ba
 - **Größe der Seitenleiste:** Kompakt, Normal (Standard), Groß; steuert Schrift, Symbole und Zeilenabstand
 - **KI-Werkzeuge:** Ordner für KI-Dateien (Standard: `.ai-context`) und Strukturdatei an/aus (Standard: aus), siehe 6d
 - **Angezeigte Ordner:** Liste echter Ordner, die nur angezeigt werden (Bereich „Ordner“), siehe 6f
+- **Start-MOC:** Ordner-Notiz, deren `children` die Reihenfolge der obersten Ebene festlegen (Standard: leer), siehe 6h
 
 **Später**
 
@@ -145,6 +155,7 @@ Ziel: möglichst wenige Dateien pro Aktion ändern und alles so schreiben, dass 
 - [x] Eigenes Plugin oder Teil des Bibelstudien-Plugins? → eigenes Plugin `moc-tree`
 - [x] Mehrfach-Einordnung kenntlich machen? → ja, dezentes Symbol mit Anzahl
 - [x] Eine Wurzel-MOC oder mehrere? → mehrere Wurzeln
+- [x] Reihenfolge der obersten Ebene änderbar? → optional über eine unsichtbare Start-MOC (6h), nicht über `data.json` (2026-12-02)
 - [x] Struktur-Eigenschaft fest oder einstellbar? → einstellbar, Standard `children`
 - [x] Standardwerte? → Ablageordner `Zettel`; statt Plugin-Tag freigegebene Ordner (rekursiv, Ablageordner immer dabei, Notizen außerhalb markiert anzeigen)
 - [x] Titel beim Übernehmen bestehender Notizen vorschlagen? → ja: erste `#`-Überschrift, sonst Dateiname (6e)

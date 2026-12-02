@@ -3,6 +3,7 @@ import type { Messages } from './en';
 /** German UI texts. */
 const de: Messages = {
 	'command.new_note': 'Neue Notiz',
+	'command.open_start': 'Start-Ordner-Notiz öffnen',
 	'command.new_folder': 'Neue Ordner-Notiz',
 	'modal.new_note.title': 'Neue Notiz',
 	'modal.new_folder.title': 'Neue Ordner-Notiz',
@@ -32,6 +33,10 @@ const de: Messages = {
 	'settings.structure_key.name': 'Struktur-Eigenschaft',
 	'settings.structure_key.desc': 'Eigenschaft, die die Kinder einer Ordner-Notiz auflistet. Bestehende Eigenschaften werden nicht umbenannt.',
 	'settings.structure_key.invalid': 'Nur Buchstaben, Ziffern, - und _ erlaubt.',
+	'settings.start_moc.name': 'Start-Ordner-Notiz',
+	'settings.start_moc.desc': 'Ihre Einträge bilden die oberste Ebene der Seitenleiste in der Reihenfolge ihrer Liste; die Notiz selbst wird nicht angezeigt. Andere Ordner ohne Eltern folgen alphabetisch. Leer: alles alphabetisch.',
+	'settings.start_moc.placeholder': 'Keine',
+	'settings.start_moc.unusable': 'Nicht aktiv: Die Notiz fehlt, ist keine Ordner-Notiz, liegt außerhalb der verwalteten Ordner oder im Papierkorb.',
 	'settings.tree_size.name': 'Größe der Seitenleiste',
 	'settings.tree_size.desc': 'Größe von Schrift, Symbolen und Zeilen in der Seitenleiste „Struktur“.',
 	'settings.tree_size.compact': 'Kompakt',
@@ -77,6 +82,8 @@ const de: Messages = {
 	'menu.move_to': 'Verschieben',
 	'menu.also_file_in': 'Zusätzlich einordnen in',
 	'menu.put_here': 'Hier ablegen',
+	'menu.put_at_top': 'Oben ablegen',
+	'menu.file_at_top': 'Oben einreihen',
 	'view.pending_move': '„{name}“ verschieben: im Ordner „Hier ablegen“ wählen',
 	'view.pending_copy': '„{name}“ zusätzlich einordnen: im Ordner „Hier ablegen“ wählen',
 	'menu.move_up': 'Nach oben',

@@ -77,7 +77,8 @@ export class StructureStore {
 
 	/** Current index; built on first access after a change. */
 	get_index(): StructureIndex {
-		this.index ??= build_structure_index(collect_note_inputs(this.app, this.get_settings()));
+		const settings = this.get_settings();
+		this.index ??= build_structure_index(collect_note_inputs(this.app, settings), settings.startMoc);
 		return this.index;
 	}
 

@@ -142,3 +142,48 @@ describe('is_within', () => {
 		expect(is_within(index, 'p.md', 'm.md')).toBe(false);
 	});
 });
+
+describe('start MOC', () => {
+	const notes = () => [
+		note('s.md', 'Start', ['z.md', 'a.md', 'n.md']),
+		note('z.md', 'Zoologie', []),
+		note('a.md', 'Astronomie', []),
+		note('m.md', 'Mathe', []),
+		note('n.md', 'Notiz'),
+	];
+
+	it('puts the start MOC first and keeps the other roots sorted by name', () => {
+		const index = build_structure_index(notes(), 's.md');
+		expect(index.start).toBe('s.md');
+		expect(index.roots).toEqual(['s.md', 'm.md']);
+		expect(index.orphans).toEqual([]);
+		expect(child_entries(index, 's.md', new Set(['s.md'])).map((entry) => entry.path)).toEqual([
+			'z.md',
+			'a.md',
+			'n.md',
+		]);
+	});
+
+	it('is off for an empty setting', () => {
+		const index = build_structure_index(notes());
+		expect(index.start).toBeNull();
+		expect(index.roots).toEqual(['m.md', 's.md']);
+	});
+
+	it('falls back to sorted roots if the start MOC is unusable', () => {
+		const cases: [NoteInput[], string][] = [
+			[notes(), 'missing.md'],
+			[notes(), 'n.md'],
+			[[...notes().slice(1), note('s.md', 'Start', ['z.md'], false)], 's.md'],
+			[[...notes().slice(1), note('s.md', 'Start', ['z.md'], true, true)], 's.md'],
+		];
+		for (const [inputs, start] of cases) expect(build_structure_index(inputs, start).start).toBeNull();
+	});
+
+	it('also stays at the top if it is filed in another folder', () => {
+		const inputs = notes().map((input) => (input.path === 'm.md' ? note('m.md', 'Mathe', ['s.md']) : input));
+		const index = build_structure_index(inputs, 's.md');
+		expect(index.roots).toEqual(['s.md', 'm.md']);
+		expect(index.parents.get('s.md')).toEqual(['m.md']);
+	});
+});

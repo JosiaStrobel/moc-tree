@@ -1,4 +1,4 @@
-import { type App, PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
+import { type App, PluginSettingTab, type SettingDefinitionItem, type TFile } from 'obsidian';
 import { FolderSuggestModal } from './folder_suggest_modal';
 import { t } from './i18n';
 import type MainPlugin from './main';
@@ -89,6 +89,17 @@ export class SettingsTab extends PluginSettingTab {
 						},
 					},
 					{
+						name: t('settings.start_moc.name'),
+						desc: this.start_moc_desc(),
+						control: {
+							type: 'file',
+							key: 'startMoc',
+							defaultValue: DEFAULT_SETTINGS.startMoc,
+							placeholder: t('settings.start_moc.placeholder'),
+							filter: (file) => this.is_start_candidate(file),
+						},
+					},
+					{
 						name: t('settings.trash_tag.name'),
 						desc: t('settings.trash_tag.desc'),
 						control: {
@@ -148,6 +159,20 @@ export class SettingsTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		this.plugin.settings = parse_settings({ ...this.plugin.settings, [key]: value });
 		await this.plugin.save_settings();
+		if (key === 'startMoc') this.update();
+	}
+
+	/** Description of the start MOC setting, with a warning if the chosen note cannot be used. */
+	private start_moc_desc(): string {
+		const desc = t('settings.start_moc.desc');
+		const unusable = this.plugin.settings.startMoc !== '' && this.plugin.structure.get_index().start === null;
+		return unusable ? `${desc} ${t('settings.start_moc.unusable')}` : desc;
+	}
+
+	/** Start MOC candidates: managed folder notes outside the trash. */
+	private is_start_candidate(file: TFile): boolean {
+		const note = this.plugin.structure.get_index().notes.get(file.path);
+		return note !== undefined && note.managed && note.children !== null && !note.trashed;
 	}
 
 	/** Error text for an unusable AI folder, checked against the current managed folders. */

@@ -81,6 +81,14 @@ describe('render_structure_export', () => {
 		]);
 	});
 
+	it('names the start folder above the tree and lists it first', () => {
+		const inputs = [note('s.md', 'Start', ['b.md']), note('b.md', 'B', []), note('a.md', 'A', [])];
+		const text = structure(build_structure_index(inputs, 's.md'), CTX);
+		expect(text).toContain('The first folder, Start — `s.md`, is the start folder');
+		expect(section(text, 'Tree')).toEqual(['- **Start** — `s.md`', '  - **B** — `b.md`', '- **A** — `a.md`']);
+		expect(structure(build_structure_index(inputs), CTX)).not.toContain('start folder');
+	});
+
 	it('lists trashed notes only in the trash section', () => {
 		const index = build_structure_index([
 			note('p.md', 'P', ['t.md']),

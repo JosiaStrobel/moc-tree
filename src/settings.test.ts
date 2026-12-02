@@ -23,6 +23,11 @@ describe('parse_settings', () => {
 		expect(settings.structureKey).toBe('kinder');
 	});
 
+	it('keeps the start MOC path and drops non-strings', () => {
+		expect(parse_settings({ startMoc: ' /Zettel/Start.md ' }).startMoc).toBe('Zettel/Start.md');
+		expect(parse_settings({ startMoc: 3 }).startMoc).toBe('');
+	});
+
 	it('drops invalid values', () => {
 		const settings = parse_settings({ fileNaming: 'random', structureKey: 'a b', watchedFolders: 'A' });
 		expect(settings.fileNaming).toBe(DEFAULT_SETTINGS.fileNaming);

@@ -8,7 +8,14 @@ import { convert_to_folder, convert_to_note, file_at } from './structure_actions
 import { display_name, type StructureIndex, type TreeEntry } from './structure_index';
 import { add_trash_item } from './trash_actions';
 import type { TreeClipboard } from './tree_clipboard';
-import { add_pick_items, add_put_item, add_reorder_items, add_unfile_item } from './tree_menu_move';
+import {
+	add_file_at_top_item,
+	add_pick_items,
+	add_put_item,
+	add_reorder_items,
+	add_unfile_item,
+	is_top_level,
+} from './tree_menu_move';
 
 /** Turn a folder into a note; asks where its children go if it still has some. */
 function start_convert_to_note(
@@ -100,9 +107,12 @@ export function show_entry_menu(
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	const menu = new Menu();
 	// "Put here" comes first and highlighted, so a picked entry is filed with one tap.
-	if (entry.kind === 'moc' && add_put_item(menu, app, settings.structureKey, index, clipboard, file.path)) {
-		menu.addSeparator();
-	}
+	const put_here = entry.kind === 'moc' && add_put_item(menu, app, settings.structureKey, index, clipboard, file.path);
+	const put_top =
+		index.start !== null &&
+		is_top_level(index, parent_path) &&
+		add_put_item(menu, app, settings.structureKey, index, clipboard, index.start, t('menu.put_at_top'));
+	if (put_here || put_top) menu.addSeparator();
 	if (is_folder) {
 		menu.addItem((item) =>
 			item
@@ -131,6 +141,7 @@ export function show_entry_menu(
 					.onClick(() => void convert_to_folder(app, settings.structureKey, file)),
 	);
 	add_unfile_item(menu, app, settings.structureKey, index, file.path, parent_path);
+	add_file_at_top_item(menu, app, settings.structureKey, index, file.path, parent_path);
 	add_trash_item(menu, app, settings, file);
 	menu.addSeparator();
 	if (show_more) {

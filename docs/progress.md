@@ -22,6 +22,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] Tablet-Tests (Stand 2026-11-11)
 - [x] Repo auf GitHub (`origin`)
 - [x] „Hier ablegen“ oben und farbig, geteilte Ordnerzeile (rechtes Drittel öffnet die Notiz)
+- [x] Start-MOC für eine feste Reihenfolge der obersten Ebene (6h, Settings-Schema 8, in Obsidian getestet)
 
 ## Nächste Schritte
 
@@ -32,7 +33,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 ## Offene Punkte und Ideen
 
 - [ ] Strukturdatei im echten Vault prüfen: `structure.md` nur mit Ordnern (erwartet ca. 10 KB), danach im Skill `josias-notes` wieder „klein genug zum ganz Lesen“ eintragen
-- [ ] `structure_view.ts` aufteilen (jetzt 325 Zeilen, Grenze ca. 300)
+- [ ] `structure_view.ts` aufteilen (jetzt 353 Zeilen, Grenze ca. 300)
 - [ ] Neuere Funktionen (Bereich „Ordner“, KI-Ordner, „Hier ablegen“ oben, geteilte Ordnerzeile) in Obsidian und auf dem Tablet prüfen
 - [ ] Alten Pfad `.moc-tree/structure.md` im echten Vault von Hand löschen (wird nicht mehr geschrieben, bleibt aber liegen)
 - Geplante Funktionen für später: `docs/concept.md`, Abschnitt „Später“

@@ -85,7 +85,7 @@ export function add_pick_items(menu: Menu, clipboard: TreeClipboard, path: strin
 
 /**
  * "Put here" for the picked entry, into folder `to` (null = orphans); disabled where it cannot go.
- * Adds nothing and returns false while no entry is picked.
+ * Adds nothing and returns false while no entry is picked. `title` replaces the item text.
  */
 export function add_put_item(
 	menu: Menu,
@@ -94,13 +94,14 @@ export function add_put_item(
 	index: StructureIndex,
 	clipboard: TreeClipboard,
 	to: string | null,
+	title = t('menu.put_here'),
 ): boolean {
 	const pending = clipboard.pending;
 	if (!pending) return false;
 	const request = put_request(index, pending, to);
 	menu.addItem((item) =>
 		item
-			.setTitle(createFragment((title) => title.createSpan({ cls: 'moc-tree-menu-accent', text: t('menu.put_here') })))
+			.setTitle(createFragment((el) => el.createSpan({ cls: 'moc-tree-menu-accent', text: title })))
 			.setIcon('clipboard-paste')
 			.setDisabled(request === null)
 			.onClick(() => {
@@ -110,4 +111,28 @@ export function add_put_item(
 			}),
 	);
 	return true;
+}
+
+/** True for rows on the top level of the sidebar: directly in the start MOC or without parent. */
+export function is_top_level(index: StructureIndex, parent: string | null): boolean {
+	return parent === null || parent === index.start;
+}
+
+/** "Add to top level": append an entry without parent (other root or orphan) to the start MOC. */
+export function add_file_at_top_item(
+	menu: Menu,
+	app: App,
+	key: string,
+	index: StructureIndex,
+	path: string,
+	parent: string | null,
+): void {
+	const start = index.start;
+	if (start === null || parent !== null || path === start || is_trashed(index, path)) return;
+	menu.addItem((item) =>
+		item
+			.setTitle(t('menu.file_at_top'))
+			.setIcon('arrow-up-to-line')
+			.onClick(() => void move_entry(app, key, index, { path, from: null, to: start, anchor: null, copy: false })),
+	);
 }

@@ -197,7 +197,15 @@ export class StructureView extends ItemView {
 			return;
 		}
 		for (const root of index.roots) {
-			this.render_entry(tree_el, index, describe_note(index, root), [], filter)?.addClass('moc-tree-root');
+			if (root === index.start) {
+				// The start MOC itself stays hidden; its children form the ordered top level.
+				for (const child of child_entries(index, root, new Set([root]))) {
+					const item = this.render_entry(tree_el, index, child, [root], filter);
+					if (child.kind === 'moc') item?.addClass('moc-tree-root');
+				}
+			} else {
+				this.render_entry(tree_el, index, describe_note(index, root), [], filter)?.addClass('moc-tree-root');
+			}
 		}
 		const host = this.section_host(index);
 		render_folders(tree_el, host, folders, filter !== null);
@@ -239,10 +247,12 @@ export class StructureView extends ItemView {
 		const expandable = entry.kind === 'moc' && key !== null;
 		const is_open = expandable && (this.expand.has(key) || (path !== null && (filter?.ancestors.has(path) ?? false)));
 		const chain = path === null ? ancestors : [...ancestors, path];
+		// Below the hidden start MOC, rows are indented as if it were not there.
+		const depth = ancestors.length - (index.start !== null && ancestors[0] === index.start ? 1 : 0);
 		const children = entry.kind === 'moc' && path !== null ? child_entries(index, path, new Set(chain), in_trash) : [];
 		const row = create_row(item, index, entry, {
 			key,
-			depth: ancestors.length,
+			depth,
 			parent,
 			is_open,
 			is_match: path !== null && (filter?.matches.has(path) ?? false),
@@ -275,7 +285,7 @@ export class StructureView extends ItemView {
 			const children_el = item.createDiv({ cls: 'tree-item-children' });
 			// The whole open folder (header row and children) forms one surface, shaded by level.
 			item.addClass('moc-tree-block');
-			item.dataset.level = String(Math.min(chain.length, MAX_INDENT_DEPTH));
+			item.dataset.level = String(Math.min(depth + 1, MAX_INDENT_DEPTH));
 			for (const child of children) this.render_entry(children_el, index, child, chain, filter, in_trash);
 		}
 		return item;
