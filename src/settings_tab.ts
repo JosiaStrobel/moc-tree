@@ -100,6 +100,12 @@ export class SettingsTab extends PluginSettingTab {
 						},
 					},
 					{
+						name: t('command.create_start'),
+						desc: t('settings.start_moc.create_desc'),
+						visible: () => this.plugin.structure.get_index().start === null,
+						action: () => void this.create_start_moc(),
+					},
+					{
 						name: t('settings.trash_tag.name'),
 						desc: t('settings.trash_tag.desc'),
 						control: {
@@ -160,6 +166,12 @@ export class SettingsTab extends PluginSettingTab {
 		this.plugin.settings = parse_settings({ ...this.plugin.settings, [key]: value });
 		await this.plugin.save_settings();
 		if (key === 'startMoc') this.update();
+	}
+
+	/** Create a start MOC, then show the settings with it selected. */
+	private async create_start_moc(): Promise<void> {
+		await this.plugin.create_start_moc();
+		this.update();
 	}
 
 	/** Description of the start MOC setting, with a warning if the chosen note cannot be used. */

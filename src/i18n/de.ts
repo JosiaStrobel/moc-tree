@@ -4,6 +4,10 @@ import type { Messages } from './en';
 const de: Messages = {
 	'command.new_note': 'Neue Notiz',
 	'command.open_start': 'Start-Ordner-Notiz öffnen',
+	'command.create_start': 'Start-Ordner-Notiz anlegen',
+	'start_moc.default_title': 'Top-level-order',
+	'settings.start_moc.create_desc': 'Neue Ordner-Notiz mit allen aktuellen obersten Ordnern, wird als Start-Ordner-Notiz gewählt. Danach in der Seitenleiste umsortieren.',
+	'notice.start_moc_created': 'Start-Ordner-Notiz mit {count} Ordnern angelegt.',
 	'command.new_folder': 'Neue Ordner-Notiz',
 	'modal.new_note.title': 'Neue Notiz',
 	'modal.new_folder.title': 'Neue Ordner-Notiz',

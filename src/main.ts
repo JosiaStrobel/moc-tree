@@ -9,6 +9,7 @@ import { file_menu_handler } from './file_menu';
 import { DEFAULT_SETTINGS, parse_settings, type PluginSettings } from './settings';
 import { SettingsTab } from './settings_tab';
 import { file_at } from './structure_actions';
+import { create_start_moc } from './start_moc';
 import { StructureExportWriter } from './structure_export_writer';
 import { StructureStore } from './structure_store';
 import { STRUCTURE_VIEW_TYPE, StructureView } from './structure_view';
@@ -51,6 +52,15 @@ export default class MainPlugin extends Plugin {
 			// Without a chosen parent, new folders join the ordered top level of the start MOC.
 			callback: () =>
 				void open_new_note_dialog(this.app, this.settings, true, file_at(this.app, this.structure.get_index().start)),
+		});
+		this.addCommand({
+			id: 'create-start-moc',
+			name: t('command.create_start'),
+			checkCallback: (checking) => {
+				if (this.structure.get_index().start !== null) return false;
+				if (!checking) void this.create_start_moc();
+				return true;
+			},
 		});
 		this.addCommand({
 			id: 'open-start-moc',
@@ -125,7 +135,16 @@ export default class MainPlugin extends Plugin {
 
 	/** Keep the start MOC setting pointing at its note when the note is renamed or moved. */
 	private async follow_start_moc(path: string, old_path: string): Promise<void> {
-		if (old_path !== this.settings.startMoc) return;
+		if (old_path === this.settings.startMoc) await this.set_start_moc(path);
+	}
+
+	/** Create a start MOC from the current top-level folders and select it. */
+	async create_start_moc(): Promise<void> {
+		await create_start_moc(this.app, this.structure, this.settings, (path) => this.set_start_moc(path));
+	}
+
+	/** Select the start MOC and save. */
+	async set_start_moc(path: string): Promise<void> {
 		this.settings = { ...this.settings, startMoc: path };
 		await this.save_settings();
 	}

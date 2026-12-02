@@ -22,7 +22,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] Tablet-Tests (Stand 2026-11-11)
 - [x] Repo auf GitHub (`origin`)
 - [x] „Hier ablegen“ oben und farbig, geteilte Ordnerzeile (rechtes Drittel öffnet die Notiz)
-- [x] Start-MOC für eine feste Reihenfolge der obersten Ebene (6h, Settings-Schema 8, in Obsidian getestet)
+- [x] Start-MOC für eine feste Reihenfolge der obersten Ebene (6h, Settings-Schema 8, auch „Start-Ordner-Notiz anlegen“; in Obsidian getestet)
 
 ## Nächste Schritte
 
