@@ -182,8 +182,11 @@
 }
 
 
+/* Sections (folders, orphans, trash) each start with a clear divider line. */
 .moc-tree-section-block {
-	margin-top: var(--size-4-6);
+	margin-top: var(--size-4-4);
+	padding-top: var(--size-4-2);
+	border-top: 2px solid var(--background-modifier-border-hover);
 }
 
 .moc-tree-section-block + .moc-tree-section-block {
