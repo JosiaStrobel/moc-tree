@@ -261,7 +261,7 @@ export class StructureView extends ItemView {
 		if (expandable && path !== null && index.notes.get(path)?.has_body) {
 			add_note_half(row, t('view.open_folder_note'), (event) => this.open_entry(entry, event));
 		}
-		if (!in_trash) this.drag?.attach_row(row, entry, parent);
+		if (!in_trash) this.drag?.attach_row(row, entry, parent, is_open ? (children[0]?.path ?? null) : null);
 		const pending = this.clipboard.pending;
 		if (!in_trash && pending?.path === path && pending.from === parent) row.addClass('moc-tree-picked');
 		row.addEventListener('click', (event) => {

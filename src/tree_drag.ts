@@ -1,10 +1,8 @@
 import type { App, Component } from 'obsidian';
 import type { PluginSettings } from './settings';
 import type { StructureIndex, TreeEntry } from './structure_index';
+import { drop_zone, type Zone } from './drop_zone';
 import { move_entry, move_problem, type MoveRequest } from './structure_moves';
-
-/** Where a row was hit while dragging. */
-type Zone = 'before' | 'after' | 'into';
 
 const ZONE_CLASSES = [
 	'moc-tree-drop-before',
@@ -61,12 +59,15 @@ export class TreeDrag {
 		return event.ctrlKey || event.metaKey || this.copy_key_down || this.copy_at_start || suggested;
 	}
 
-	/** Make a row draggable and a drop target. `parent` is the folder the row sits in. */
-	attach_row(row: HTMLElement, entry: TreeEntry, parent: string | null): void {
+	/**
+	 * Make a row draggable and a drop target. `parent` is the folder the row sits in;
+	 * `first_child` is the first child shown below an open folder (null if closed or empty).
+	 */
+	attach_row(row: HTMLElement, entry: TreeEntry, parent: string | null, first_child: string | null): void {
 		const path = entry.path;
 		if (path === null) return;
 		this.attach_source(row, path, parent);
-		this.attach_target(row, (event) => this.row_request(event, row, entry, parent));
+		this.attach_target(row, (event) => this.row_request(event, row, entry, parent, first_child));
 	}
 
 	/**
@@ -136,21 +137,30 @@ export class TreeDrag {
 		});
 	}
 
-	/** Move for a drop on a row: into a folder, or before/after the row in the row's folder. */
+	/**
+	 * Move for a drop on a row: into a folder, or before/after the row in the row's folder. Below
+	 * an open folder's header, "after" means before its first child, where the line is drawn.
+	 * The gap above a row belongs to the row (see `styles.css`), so `y` may be slightly negative.
+	 */
 	private row_request(
 		event: DragEvent,
 		row: HTMLElement,
 		entry: TreeEntry,
 		parent: string | null,
+		first_child: string | null,
 	): (MoveRequest & { zone: Zone }) | null {
 		const dragging = this.dragging;
 		if (!dragging || entry.path === null || entry.path === dragging.path) return null;
 		const rect = row.getBoundingClientRect();
-		const y = (event.clientY - rect.top) / Math.max(rect.height, 1);
-		let zone: Zone = y < 0.5 ? 'before' : 'after';
-		if (entry.kind === 'moc') zone = y < 0.25 ? 'before' : y > 0.75 ? 'after' : 'into';
-		const to = zone === 'into' ? entry.path : parent;
-		const anchor = zone === 'into' || parent === null ? null : { path: entry.path, after: zone === 'after' };
+		const zone = drop_zone((event.clientY - rect.top) / Math.max(rect.height, 1), entry.kind === 'moc');
+		let to = zone === 'into' ? entry.path : parent;
+		let anchor = zone === 'into' || parent === null ? null : { path: entry.path, after: zone === 'after' };
+		if (zone === 'after' && first_child !== null) {
+			// Already first in this folder: nothing to do here.
+			if (first_child === dragging.path) return null;
+			to = entry.path;
+			anchor = { path: first_child, after: false };
+		}
 		const copy = this.wants_copy(event) && to !== dragging.from;
 		return { path: dragging.path, from: dragging.from, to, anchor, copy, zone };
 	}

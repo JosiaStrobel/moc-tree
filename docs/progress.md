@@ -50,6 +50,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
+- 2026-12-02: Drag & Drop zwischen Zeilen: Lücke über jeder Zeile gehört zur Zeile (unsichtbares `::before`, kein toter Spalt mehr), Randzonen der Ordner 30 % statt 25 % (`src/drop_zone.ts` mit Tests), Einfügelinie mittig in der Lücke (`::after`), unter einem offenen Ordner-Kopf heißt „danach“ jetzt „vor das erste Kind“. In Obsidian getestet.
+
 - 2026-12-02: Handy: Suchfeld war unsichtbar, weil Obsidian Drawer-Toolbars am Phone `position: absolute` unten anheftet; im sticky Header lag die Leiste über dem Suchfeld → `position: static` für unsere Toolbar. Dialoge „Neue Notiz“ und „Titel ändern“ auf Mobilgeräten oben (Klasse `moc-tree-top-modal`). Test am Handy offen.
 
 - 2026-11-26: Spalte „Folders“ in `notes.md` wird jetzt sortiert. Vorher folgte sie der Reihenfolge von `getMarkdownFiles()`, die sich zwischen Android und Desktop unterscheidet. Deshalb haben Handy und Tablet die Zeile von `hand_school` abwechselnd umgeschrieben. In Obsidian geprüft.
