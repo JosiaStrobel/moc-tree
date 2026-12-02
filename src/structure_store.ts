@@ -1,4 +1,5 @@
 import { type App, type Component, debounce, getAllTags, getLinkpath, type TFile } from 'obsidian';
+import { read_branch_color } from './branch_color';
 import { managed_folders, is_in_folders } from './scope';
 import type { PluginSettings } from './settings';
 import { has_structure, read_aliases, read_title, structure_link_texts } from './structure_frontmatter';
@@ -29,6 +30,7 @@ function read_note(app: App, file: TFile, managed: boolean, settings: PluginSett
 		children,
 		trashed: cache ? has_trash_tag(getAllTags(cache) ?? [], settings.trashTag) : false,
 		has_body: cache?.sections?.some((section) => section.type !== 'yaml') ?? false,
+		color: read_branch_color(frontmatter),
 	};
 }
 

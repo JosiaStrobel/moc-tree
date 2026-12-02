@@ -1,4 +1,5 @@
 /** Structure index: tree, orphans and multiple parents derived from the MOC child lists. */
+import type { BranchColor } from './branch_color';
 import { compare_text } from './collate';
 
 /** One link from a structure list; `path` is null if the link does not resolve. */
@@ -23,6 +24,8 @@ export interface NoteInput {
 	trashed: boolean;
 	/** True if the note has text besides its frontmatter. */
 	has_body: boolean;
+	/** Value of `moc-color` if it names a palette color; only used on top-level folders. */
+	color?: BranchColor | null;
 }
 
 /** Lookup tables built once per metadata change. */
@@ -45,6 +48,8 @@ export interface StructureIndex {
 	trash: readonly string[];
 	/** Trashed notes and everything only reachable through them; hidden in the tree. */
 	in_trash: ReadonlySet<string>;
+	/** Branch colors of the top-level folders (roots, start MOC replaced by its children); deeper folders inherit. */
+	colors: ReadonlyMap<string, BranchColor>;
 }
 
 /** How a tree row is shown. */
@@ -171,7 +176,26 @@ export function build_structure_index(inputs: readonly NoteInput[], start_path =
 		notes,
 	);
 
-	return { notes, children, parents, roots, start, orphans, trash: trash_tops(trashed_paths, children), in_trash };
+	const colors = top_level_colors(notes, children, roots, start);
+	return { notes, children, parents, roots, start, orphans, trash: trash_tops(trashed_paths, children), in_trash, colors };
+}
+
+/** Colors of the top-level folders: the roots, with the start MOC replaced by its children. */
+function top_level_colors(
+	notes: ReadonlyMap<string, NoteInput>,
+	children: ReadonlyMap<string, readonly ChildLink[]>,
+	roots: readonly string[],
+	start: string | null,
+): Map<string, BranchColor> {
+	const top = roots.flatMap((root) =>
+		root === start ? (children.get(root) ?? []).flatMap((child) => (child.path === null ? [] : [child.path])) : [root],
+	);
+	const colors = new Map<string, BranchColor>();
+	for (const path of top) {
+		const note = notes.get(path);
+		if (note?.children && !note.trashed && note.color) colors.set(path, note.color);
+	}
+	return colors;
 }
 
 /** Trashed notes that are not below another trashed note; one per cycle of trashed folders. */

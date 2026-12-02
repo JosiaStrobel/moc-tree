@@ -105,6 +105,14 @@ Das MVP besteht aus einem Befehl für neue Notizen und einer Seitenleiste mit Ba
    - Strukturdatei (6d): Die Start-MOC erscheint dort als normaler Wurzelordner, der Kopf nennt sie als oberste Ebene.
    - Teilschritte: **6h-a** Einstellung (Settings-Schema 8, Auswahl aus Ordner-Notizen, Pfad nachführen) und Index (Reihenfolge der Wurzeln, reine Funktion mit Tests); **6h-b** Seitenleiste (Start-MOC ausblenden, Umsortieren, Ziehen, „Oben einreihen“); **6h-c** „Neue Ordner-Notiz“ oben, „Start-MOC öffnen“, Strukturdatei und „Struktur prüfen“.
 
+7. **Farbakzent für Zweige** (abgestimmt 2026-12-02): Ordner der obersten Ebene können eine Farbe bekommen, die für den ganzen Zweig darunter gilt.
+   - **Speicherort:** Frontmatter der Ordner-Notiz, `moc-color: blue`, zeilenweise geschrieben (`frontmatter_lines.ts`). Grund: bleibt beim Umbenennen erhalten, gilt auf allen Geräten, ist für KI-Werkzeuge und andere Plugins lesbar (verworfen: Pfad → Farbe in `data.json`, bricht beim Umbenennen).
+   - **Palette:** feste englische Namen `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, abgebildet auf Obsidians Theme-Farben (`--color-red` …), damit Hell-/Dunkelmodus und Themes passen. Groß-/Kleinschreibung egal, unbekannte Werte werden ignoriert (keine Farbe). Getönte Flächen mischen die Farbe doppelt so stark wie das Grau, weil Farben weniger Kontrast haben.
+   - **Wirkung:** (a) die Flächen offener Ordner im Zweig leicht in der Farbe getönt statt grau, nach innen heller wie bisher; (b) Ordner-Symbole im Zweig in der Farbe, auch zugeklappt. Ein schmaler Farbbalken links an der Fläche (c) nur, falls a und b nicht reichen. In farbigen Zweigen entfällt die Akzentfarbe der Ordner-Symbole auf dem Weg zur aktiven Notiz; den Weg zeigen dort die kräftigeren Ordnernamen und der Akzentbalken der aktiven Notiz.
+   - **Geltungsbereich:** nur Ordner der obersten Ebene (die Wurzeln, bei aktiver Start-MOC statt ihrer deren `children`; nicht eingereihte Wurzeln stehen auch dann oben und zählen mit); alles darunter erbt. Ein Ordner in mehreren Zweigen erscheint in der Farbe des Zweigs, in dem er gerade gezeigt wird. `moc-color` an tieferen Ordnern wird ignoriert.
+   - **Bedienung:** Kontextmenü der obersten Ordner, Punkt „Farbe“: Auswahl mit farbigem Punkt je Farbe und „Keine“ (entfernt die Zeile). Gleich per Tippen und Maus.
+   - Teilschritte: **7a** `moc-color` im Index lesen (reine Funktion mit Tests) und Darstellung (a, b); **7b** Menüpunkt „Farbe“ mit zeilenweisem Schreiben; **7c** Formatbeschreibung in `.ai-context` ergänzen.
+
 **Einstellungen**
 
 - **Ablageordner** für neu angelegte Notizen (Standard: `Zettel`; fehlt er, wird er beim ersten Anlegen erstellt). Ist die Vault-Wurzel gewählt, ist der ganze Vault verwaltet.

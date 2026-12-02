@@ -1,4 +1,5 @@
 import { type App, Menu, Platform, type TFile } from 'obsidian';
+import { add_color_item } from './branch_color_menu';
 import { add_change_title_item } from './change_title';
 import { ConvertNoteModal } from './convert_note_modal';
 import { open_new_note_dialog } from './create_note';
@@ -126,6 +127,10 @@ export function show_entry_menu(
 				.setIcon('folder-plus')
 				.onClick(() => void open_new_note_dialog(app, settings, true, file)),
 		);
+		// Only top-level folders carry a branch color; everything below inherits it.
+		if (entry.kind === 'moc' && is_top_level(index, parent_path)) {
+			add_color_item(menu, app, file, index.notes.get(file.path)?.color ?? null, event);
+		}
 		menu.addSeparator();
 	}
 	add_change_title_item(menu, app, file);

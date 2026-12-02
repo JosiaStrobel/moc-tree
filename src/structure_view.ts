@@ -9,6 +9,7 @@ import {
 	type TFile,
 	type WorkspaceLeaf,
 } from 'obsidian';
+import { color_class } from './branch_color';
 import { check_structure } from './check_structure';
 import { DoubleClickTracker } from './double_click';
 import { position_key } from './expand_state';
@@ -45,6 +46,14 @@ const MEDIA_REDRAW_DELAY_MS = 300;
 
 /** Maximum number of search hits shown. */
 const MAX_SEARCH_HITS = 500;
+
+/** Style a top-level folder as chapter heading; its branch color applies to everything inside. */
+function mark_root(item: HTMLElement | null, index: StructureIndex, path: string | null): void {
+	if (!item) return;
+	item.addClass('moc-tree-root');
+	const color = path === null ? undefined : index.colors.get(path);
+	if (color) item.addClasses(['moc-tree-branch', color_class(color)]);
+}
 
 /**
  * Sidebar with search, the MOC tree, shown real folders, the orphan list and the trash.
@@ -201,10 +210,10 @@ export class StructureView extends ItemView {
 				// The start MOC itself stays hidden; its children form the ordered top level.
 				for (const child of child_entries(index, root, new Set([root]))) {
 					const item = this.render_entry(tree_el, index, child, [root], filter);
-					if (child.kind === 'moc') item?.addClass('moc-tree-root');
+					if (child.kind === 'moc') mark_root(item, index, child.path);
 				}
 			} else {
-				this.render_entry(tree_el, index, describe_note(index, root), [], filter)?.addClass('moc-tree-root');
+				mark_root(this.render_entry(tree_el, index, describe_note(index, root), [], filter), index, root);
 			}
 		}
 		const host = this.section_host(index);

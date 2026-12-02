@@ -1,4 +1,5 @@
 /** Markdown overview of the whole structure for AI tools; pure rendering, no Obsidian access. */
+import { BRANCH_COLORS, COLOR_KEY } from './branch_color';
 import { compare_text } from './collate';
 import { child_entries, describe_note, type StructureIndex, type TreeEntry } from './structure_index';
 
@@ -63,6 +64,8 @@ function render_intro(ctx: ExportContext): string[] {
 		`- Links in the note text are cross-references, never structure. Only ${key} defines the tree.`,
 		`- Notes tagged ${code(`#${ctx.trash_tag}`)} are in the trash; they keep their place in ${key}.`,
 		'- Notes outside the managed folders appear only if a folder note links them.',
+		`- ${code(COLOR_KEY)} (${BRANCH_COLORS.join(', ')}) on a top-level folder note`,
+		'  colors its branch in the sidebar. Display only, no meaning for the structure.',
 		'',
 	];
 }

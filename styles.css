@@ -465,3 +465,46 @@
 .moc-tree-note-half:hover {
 	background-color: rgba(0, 0, 0, 0.16);
 }
+
+/* ---------------------------------------------------------------- branch colors (moc-color) */
+
+.moc-tree-color-red { --moc-tree-branch: var(--color-red); }
+.moc-tree-color-orange { --moc-tree-branch: var(--color-orange); }
+.moc-tree-color-yellow { --moc-tree-branch: var(--color-yellow); }
+.moc-tree-color-green { --moc-tree-branch: var(--color-green); }
+.moc-tree-color-cyan { --moc-tree-branch: var(--color-cyan); }
+.moc-tree-color-blue { --moc-tree-branch: var(--color-blue); }
+.moc-tree-color-purple { --moc-tree-branch: var(--color-purple); }
+.moc-tree-color-pink { --moc-tree-branch: var(--color-pink); }
+
+/*
+ * (a) Open folders in a colored branch are tinted instead of grey, lighter towards the inside.
+ * Colors carry less contrast than the grey text color, so the share is raised a bit.
+ */
+.moc-tree-view .moc-tree-branch.moc-tree-block,
+.moc-tree-view .moc-tree-branch .moc-tree-block {
+	--moc-tree-branch-strength: 2;
+	background-color: color-mix(
+		in srgb,
+		var(--moc-tree-branch) calc(var(--moc-tree-surface-mix) * var(--moc-tree-branch-strength)),
+		var(--background-secondary)
+	);
+}
+
+/* (b) Folder icons in the branch's color, also while closed; this replaces the accent on the active path. */
+.moc-tree-view .moc-tree-branch .moc-tree-moc .moc-tree-row-icon,
+.moc-tree-view .moc-tree-branch .moc-tree-cycle .moc-tree-row-icon,
+.moc-tree-view .moc-tree-branch .moc-tree-row.is-active-path .moc-tree-row-icon {
+	color: var(--moc-tree-branch);
+}
+
+/* Color picker in the context menu: a dot per color. */
+.moc-tree-color-dot {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-inline-end: var(--size-4-2);
+	border-radius: 50%;
+	background-color: var(--moc-tree-branch);
+	vertical-align: -0.05em;
+}

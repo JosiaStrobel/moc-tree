@@ -187,3 +187,35 @@ describe('start MOC', () => {
 		expect(index.parents.get('s.md')).toEqual(['m.md']);
 	});
 });
+
+describe('branch colors', () => {
+	const colored = (path: string, kids: string[], color: NoteInput['color']): NoteInput => ({ ...note(path, path, kids), color });
+
+	it('keeps colors of top-level folders only', () => {
+		const index = build_structure_index([colored('p.md', ['o.md', 'n.md'], 'blue'), colored('o.md', [], 'red'), colored('n.md', [], null)]);
+		expect([...index.colors]).toEqual([['p.md', 'blue']]);
+	});
+
+	it('uses the children of the start MOC and other roots as top level', () => {
+		const index = build_structure_index(
+			[
+				note('s.md', 'Start', ['a.md', 'b.md']),
+				colored('a.md', [], 'green'),
+				colored('b.md', ['c.md'], null),
+				colored('c.md', [], 'pink'),
+				colored('r.md', [], 'cyan'),
+			],
+			's.md',
+		);
+		expect(new Map(index.colors)).toEqual(new Map([['a.md', 'green'], ['r.md', 'cyan']]));
+	});
+
+	it('ignores colors on notes and trashed folders', () => {
+		const index = build_structure_index([
+			note('s.md', 'Start', ['a.md', 'b.md']),
+			{ ...note('a.md', 'A'), color: 'red' },
+			{ ...note('b.md', 'B', [], true, true), color: 'red' },
+		], 's.md');
+		expect(index.colors.size).toBe(0);
+	});
+});
