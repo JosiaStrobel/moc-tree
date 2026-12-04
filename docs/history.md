@@ -94,3 +94,5 @@ _Archiv: abgeschlossene Schritte und ältere Sitzungsnotizen, chronologisch. Wir
 
 - 2026-11-23: Strukturdatei verschlankt: Tabelle nach `notes.md` ausgelagert, Notizen im Ablageordner nur mit Dateinamen, Pfad-Spalte nur bei abweichendem Ort, Aliasse ohne Titel-Wiederholung, `[folder]`-Markierung im Baum weg (fett reicht), Such-Hinweis im Kopf. Spalte „Folders“ bewusst behalten (grep). Danach war `structure.md` im echten Vault noch 42 KB, deshalb zeigt der Baum jetzt nur Ordner mit Notizzahl (ca. 10 KB). In Obsidian noch zu testen.
 - 2026-11-19: „Hier ablegen“ ganz oben und farbig im Kontextmenü; Ordnerzeilen mit eigenem Text in der Ordner-Notiz zweigeteilt (links aufklappen, rechtes Drittel abgedunkelt mit „>“-Spitze öffnet die Notiz). Committet als `cb4c820`, Test in Obsidian und auf dem Tablet offen.
+
+- 2026-12-02: Handy: Suchfeld war unsichtbar, weil Obsidian Drawer-Toolbars am Phone `position: absolute` unten anheftet; im sticky Header lag die Leiste über dem Suchfeld → `position: static` für unsere Toolbar. Dialoge „Neue Notiz“ und „Titel ändern“ auf Mobilgeräten oben (Klasse `moc-tree-top-modal`). Test am Handy offen.

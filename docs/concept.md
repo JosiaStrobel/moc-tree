@@ -119,7 +119,7 @@ Das MVP besteht aus einem Befehl für neue Notizen und einer Seitenleiste mit Ba
 - **Freigegebene Ordner:** Liste weiterer Ordner, die ausgewertet werden (rekursiv); der Ablageordner zählt immer dazu
 - **Dateinamen neuer Notizen:** festes Schema (Zeitstempel mit Sekunden und Zufallssuffix) oder beim Anlegen frei wählbar
 - **Name der Struktur-Eigenschaft** (Standard: `children`). Eine Änderung benennt bestehende Eigenschaften nicht automatisch um.
-- **Papierkorb-Tag** (Standard: `papierkorb`, ohne `#`). Eine Änderung passt bestehende Tags nicht an.
+- **Papierkorb-Tag** (Standard: `trash`, ohne `#`; bis 2026-12 `papierkorb`, umgestellt nach der Regel „Feld- und Wertnamen auf Englisch“). Eine Änderung passt bestehende Tags nicht an; ein gespeicherter Wert in `data.json` bleibt erhalten. Umstellung eines Vaults: zuerst die Einstellung ändern, dann den Tag in den `tags`-Zeilen ersetzen (`git diff` prüfen).
 - **Größe der Seitenleiste:** Kompakt, Normal (Standard), Groß; steuert Schrift, Symbole und Zeilenabstand
 - **KI-Werkzeuge:** Ordner für KI-Dateien (Standard: `.ai-context`) und Strukturdatei an/aus (Standard: aus), siehe 6d
 - **Angezeigte Ordner:** Liste echter Ordner, die nur angezeigt werden (Bereich „Ordner“), siehe 6f

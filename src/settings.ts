@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: Readonly<PluginSettings> = {
 	fileNaming: 'timestamp',
 	structureKey: 'children',
 	treeSize: 'normal',
-	trashTag: 'papierkorb',
+	trashTag: 'trash',
 	aiFolder: '.ai-context',
 	structureFile: false,
 	startMoc: '',

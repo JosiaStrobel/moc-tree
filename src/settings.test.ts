@@ -70,7 +70,8 @@ describe('trash tag', () => {
 		expect(parse_settings({ trashTag: ' #müll/alt ' }).trashTag).toBe('müll/alt');
 		expect(parse_settings({ trashTag: 'a b' }).trashTag).toBe(DEFAULT_SETTINGS.trashTag);
 		expect(parse_settings({ trashTag: '123' }).trashTag).toBe(DEFAULT_SETTINGS.trashTag);
-		expect(parse_settings({ schemaVersion: 3 }).trashTag).toBe('papierkorb');
+		expect(parse_settings({ schemaVersion: 3 }).trashTag).toBe('trash');
+		expect(parse_settings({ trashTag: 'papierkorb' }).trashTag).toBe('papierkorb');
 	});
 });
 
