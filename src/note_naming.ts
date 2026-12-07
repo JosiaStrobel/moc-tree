@@ -1,3 +1,4 @@
+import { COMMAND_KEY } from './note_command';
 import { format_scalar } from './yaml_scalar';
 
 /** File names and initial content for new managed notes. */
@@ -62,11 +63,17 @@ export function parse_synonyms(input: string, title: string): string[] {
 }
 
 /** Frontmatter for a new note; synonyms follow the title in `aliases`, folder notes get an empty structure list. */
-export function build_note_content(title: string, structure_key: string | null, synonyms: string[] = []): string {
+export function build_note_content(
+	title: string,
+	structure_key: string | null,
+	synonyms: string[] = [],
+	command: string | null = null,
+): string {
 	const value = format_scalar(title, '');
 	const lines = ['---', `title: ${value}`, 'aliases:', `  - ${value}`];
 	for (const synonym of synonyms) lines.push(`  - ${format_scalar(synonym, '')}`);
 	if (structure_key !== null) lines.push(`${structure_key}: []`);
+	if (command !== null) lines.push(`${COMMAND_KEY}: ${format_scalar(command, '')}`);
 	lines.push('---', '');
 	return lines.join('\n');
 }

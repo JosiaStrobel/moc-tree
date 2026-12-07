@@ -219,3 +219,15 @@ describe('branch colors', () => {
 		expect(index.colors.size).toBe(0);
 	});
 });
+
+describe('shortcut notes', () => {
+	it('passes the command of normal notes and ignores it on folders', () => {
+		const index = build_structure_index([
+			{ ...note('p.md', 'P', ['s.md', 'f.md']), command: 'x:folder' },
+			{ ...note('s.md', 'S'), command: 'bible:open-reader' },
+			{ ...note('f.md', 'F', []), command: 'x:ignored' },
+		]);
+		const entries = child_entries(index, 'p.md', new Set(['p.md']));
+		expect(entries.map((entry) => entry.command)).toEqual(['bible:open-reader', null]);
+	});
+});

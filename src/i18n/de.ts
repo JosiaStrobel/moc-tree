@@ -147,6 +147,12 @@ const de: Messages = {
 	'titles.done': '{count} Titel ergänzt.',
 	'titles.done_skipped': '{count} Titel ergänzt, {skipped} übersprungen (siehe Konsole).',
 	'notice.titles_failed': 'Titel konnten nicht ergänzt werden, siehe Konsole.',
+	'menu.open_note': 'Notiz öffnen',
+	'view.shortcut_missing': 'Befehl hier nicht verfügbar: {id}',
+	'notice.shortcut_missing': 'Befehl „{id}“ ist hier nicht verfügbar, die Notiz wird stattdessen geöffnet.',
+	'command.new_shortcut': 'Neue Verknüpfung',
+	'menu.new_shortcut_here': 'Neue Verknüpfung hier',
+	'modal.command.placeholder': 'Befehl für die Verknüpfung wählen',
 };
 
 export default de;

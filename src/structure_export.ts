@@ -1,6 +1,7 @@
 /** Markdown overview of the whole structure for AI tools; pure rendering, no Obsidian access. */
 import { BRANCH_COLORS, COLOR_KEY } from './branch_color';
 import { compare_text } from './collate';
+import { COMMAND_KEY } from './note_command';
 import { child_entries, describe_note, type StructureIndex, type TreeEntry } from './structure_index';
 
 /** Paths of the generated files inside the shared AI folder (see the `aiFolder` setting). */
@@ -66,6 +67,8 @@ function render_intro(ctx: ExportContext): string[] {
 		'- Notes outside the managed folders appear only if a folder note links them.',
 		`- ${code(COLOR_KEY)} (${BRANCH_COLORS.join(', ')}) on a top-level folder note`,
 		'  colors its branch in the sidebar. Display only, no meaning for the structure.',
+		`- ${code(COMMAND_KEY)} on a normal note makes it a shortcut: clicking it in the sidebar runs this`,
+		'  Obsidian command (by ID) instead of opening the note. The note text may describe the view.',
 		'',
 	];
 }

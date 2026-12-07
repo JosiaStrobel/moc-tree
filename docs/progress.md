@@ -24,19 +24,19 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] „Hier ablegen“ oben und farbig, geteilte Ordnerzeile (rechtes Drittel öffnet die Notiz)
 - [x] Start-MOC für eine feste Reihenfolge der obersten Ebene (6h, Settings-Schema 8, auch „Start-Ordner-Notiz anlegen“; in Obsidian getestet)
 - [x] Farbakzent für Zweige (7a–7c, `moc-color`; in Obsidian getestet)
+- [x] Verknüpfungen zu Ansichten (8a–8d, `moc-command`; in Obsidian getestet)
 
 ## Nächste Schritte
 
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-3. Verknüpfungen zu Ansichten (`moc-command`, Konzept Punkt 8, Teilschritte 8a–8d)
-4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-5. README mit Nutzeranleitung, danach Version 0.2.0
+3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
+4. README mit Nutzeranleitung, danach Version 0.2.0
 
 ## Offene Punkte und Ideen
 
 - [ ] Strukturdatei im echten Vault prüfen: `structure.md` nur mit Ordnern (erwartet ca. 10 KB), danach im Skill `josias-notes` wieder „klein genug zum ganz Lesen“ eintragen
-- [ ] `structure_view.ts` aufteilen (jetzt 344 Zeilen, Grenze ca. 300)
+- [ ] `structure_view.ts` aufteilen (jetzt 348 Zeilen, Grenze ca. 300)
 - [ ] Neuere Funktionen (Bereich „Ordner“, KI-Ordner, „Hier ablegen“ oben, geteilte Ordnerzeile) in Obsidian und auf dem Tablet prüfen
 - [ ] Alten Pfad `.moc-tree/structure.md` im echten Vault von Hand löschen (wird nicht mehr geschrieben, bleibt aber liegen)
 - Geplante Funktionen für später: `docs/concept.md`, Abschnitt „Später“
@@ -49,12 +49,13 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - Drag & Drop nur am Desktop; auf Mobilgeräten Einordnen per Menü und „Hier ablegen“
 - Umschalt-Klick (ganzer Unterbaum auf-/zuklappen) hat eine Obergrenze von 2000 Positionen
 - `@codemirror/state` und `@codemirror/view` stehen in `devDependencies`; Versionen beim Update an die von `obsidian` angleichen (sonst Lint-Warnung)
+- Verknüpfungen nutzen die interne API `app.commands` (`findCommand`, `executeCommandById`, `listCommands`), nach Obsidian-Updates prüfen. Rückfall: ohne API verhalten sich Verknüpfungen wie normale Notizen (Notice beim Klick), „Neue Verknüpfung“ ist ausgeblendet
 - Ältere Testnotizen mit Strich oder Buchstaben-Suffix im Dateinamen bleiben gültig; der Dateiname ist für die Struktur egal
 
 ## Notizen zur letzten Sitzung
 
-- 2026-12-07: Verknüpfungen zu Ansichten im Konzept abgestimmt (Punkt 8, `moc-command`, Befehl „Neue Verknüpfung“): ersetzt Ribbon-Icons themenbezogener Plugins durch Einträge an passender Stelle im Baum. Noch nicht umgesetzt. Offen: Regel „ein Ribbon-Icon pro Plugin“ für die globale Vorlage und bible-annotating (4 Icons).
+- 2026-12-07 (2): Verknüpfungen umgesetzt (8a–8d): `src/note_command.ts` (lesen, Titelvorschlag, Tests), `src/command_shortcut.ts` (interne API mit Rückfall, Symbol per `getIcon()`-Kandidaten, Ausführen mit Rückfall auf Öffnen), `src/new_shortcut.ts` (Befehlsauswahl → Dialog „Neue Notiz“). Klick führt aus, Strg-Klick und „Notiz öffnen“ (oben im Kontextmenü) öffnen die Notiz; im Papierkorb öffnet Klick die Notiz. Fehlender Befehl: Zeile gedämpft, Tooltip. Befehl `new-shortcut`, „Neue Verknüpfung hier“ an Ordnern, Zeile zu `moc-command` in `structure.md`. In Obsidian getestet (Testdaten: Ordner „Verknüpfungen-Test“, `Zettel/2026120713200000.md`). `structure_view.ts` jetzt 348 Zeilen.
+
+- 2026-12-07: Verknüpfungen zu Ansichten im Konzept abgestimmt (Punkt 8, `moc-command`, Befehl „Neue Verknüpfung“): ersetzt Ribbon-Icons themenbezogener Plugins durch Einträge an passender Stelle im Baum. Offen: Regel „ein Ribbon-Icon pro Plugin“ für die globale Vorlage und bible-annotating (4 Icons).
 
 - 2026-12-04: Regel „Feld- und Wertnamen auf Englisch“ geprüft: Felder (`children`, `title`, `aliases`, `tags`, `moc-color`) passten schon; Standard des Papierkorb-Tags von `papierkorb` auf `trash` geändert (gespeicherte Einstellung bleibt). Test-Vault umgestellt und in Obsidian getestet; echter Vault nutzte schon `trash`, keine Umstellung nötig.
-
-- 2026-12-02: Farbakzent für Zweige (7a–7c): `moc-color` an Ordnern der obersten Ebene (`src/branch_color.ts` mit Tests, `index.colors`), Klasse `moc-tree-branch moc-tree-color-<name>` am obersten Ordner, Rest per CSS-Vererbung: getönte Flächen (a), farbige Ordner-Symbole auch auf dem Weg zur aktiven Notiz (b). Kontextmenü „Farbe“ öffnet ein zweites Menü mit Farbpunkten und „Keine“ (`src/branch_color_menu.ts`, zeilenweise per `set_scalar`/`remove_key`). Zeile zu `moc-color` in der Erklärung von `structure.md`. In Obsidian getestet; Tönung danach von 1,5 auf 2 verstärkt (`--moc-tree-branch-strength`). Abstand über obersten Ordnern 4 px statt 12 px, Lücke gehört als Ablagefläche zur Zeile; Tönung auch zugeklappt ausprobiert und verworfen.

@@ -43,6 +43,12 @@ describe('build_note_content', () => {
 			'---\ntitle: "Kapitel: 1"\naliases:\n  - "Kapitel: 1"\nchildren: []\n---\n',
 		);
 	});
+
+	it('adds the command of a shortcut note', () => {
+		expect(build_note_content('Reader', null, [], 'bible-annotating:open-reader')).toBe(
+			'---\ntitle: Reader\naliases:\n  - Reader\nmoc-command: bible-annotating:open-reader\n---\n',
+		);
+	});
 });
 
 describe('parse_synonyms', () => {

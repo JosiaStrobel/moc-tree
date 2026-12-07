@@ -3,6 +3,8 @@ import { create_api, type MocTreeApi } from './api';
 import { open_new_note_dialog } from './create_note';
 import { set_language, t } from './i18n';
 import { check_structure } from './check_structure';
+import { can_create_shortcuts } from './command_shortcut';
+import { open_new_shortcut_dialog } from './new_shortcut';
 import { LinkSuggest } from './link_suggest';
 import { add_missing_titles } from './missing_titles';
 import { file_menu_handler } from './file_menu';
@@ -52,6 +54,15 @@ export default class MainPlugin extends Plugin {
 			// Without a chosen parent, new folders join the ordered top level of the start MOC.
 			callback: () =>
 				void open_new_note_dialog(this.app, this.settings, true, file_at(this.app, this.structure.get_index().start)),
+		});
+		this.addCommand({
+			id: 'new-shortcut',
+			name: t('command.new_shortcut'),
+			checkCallback: (checking) => {
+				if (!can_create_shortcuts(this.app)) return false;
+				if (!checking) open_new_shortcut_dialog(this.app, this.settings);
+				return true;
+			},
 		});
 		this.addCommand({
 			id: 'create-start-moc',

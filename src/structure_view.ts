@@ -11,6 +11,7 @@ import {
 } from 'obsidian';
 import { color_class } from './branch_color';
 import { check_structure } from './check_structure';
+import { run_shortcut, shortcut_state } from './command_shortcut';
 import { DoubleClickTracker } from './double_click';
 import { position_key } from './expand_state';
 import { ExpandStore } from './expand_store';
@@ -266,6 +267,7 @@ export class StructureView extends ItemView {
 			is_open,
 			is_match: path !== null && (filter?.matches.has(path) ?? false),
 			child_count: children.length,
+			shortcut: entry.command === null ? null : shortcut_state(this.app, entry.command),
 		});
 		if (expandable && path !== null && index.notes.get(path)?.has_body) {
 			add_note_half(row, t('view.open_folder_note'), (event) => this.open_entry(entry, event));
@@ -275,7 +277,9 @@ export class StructureView extends ItemView {
 		if (!in_trash && pending?.path === path && pending.from === parent) row.addClass('moc-tree-picked');
 		row.addEventListener('click', (event) => {
 			if (expandable) this.click_folder(index, ancestors, key, entry, event);
-			else this.open_entry(entry, event);
+			else if (entry.command !== null && !in_trash && !Keymap.isModEvent(event)) {
+				run_shortcut(this.app, entry.command, () => this.open_entry(entry, event));
+			} else this.open_entry(entry, event);
 		});
 		row.addEventListener('contextmenu', (event) => {
 			event.preventDefault();

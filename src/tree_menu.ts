@@ -1,9 +1,11 @@
 import { type App, Menu, Platform, type TFile } from 'obsidian';
 import { add_color_item } from './branch_color_menu';
 import { add_change_title_item } from './change_title';
+import { can_create_shortcuts } from './command_shortcut';
 import { ConvertNoteModal } from './convert_note_modal';
 import { open_new_note_dialog } from './create_note';
 import { t } from './i18n';
+import { open_new_shortcut_dialog } from './new_shortcut';
 import type { PluginSettings } from './settings';
 import { convert_to_folder, convert_to_note, file_at } from './structure_actions';
 import { display_name, type StructureIndex, type TreeEntry } from './structure_index';
@@ -42,6 +44,16 @@ function start_convert_to_note(
 	}).open();
 }
 
+/** Item that opens the note in the current tab. */
+function add_open_item(menu: Menu, app: App, file: TFile, title: string): void {
+	menu.addItem((item) =>
+		item
+			.setTitle(title)
+			.setIcon('file-input')
+			.onClick(() => void app.workspace.getLeaf(false).openFile(file)),
+	);
+}
+
 /** Rarely used items: open, reorder, expand/collapse subtree, move, also file in. */
 function add_more_items(
 	menu: Menu,
@@ -52,13 +64,10 @@ function add_more_items(
 	file: TFile,
 	parent_path: string | null,
 	toggle_subtree: ((expand: boolean) => void) | null,
+	is_shortcut: boolean,
 ): void {
-	menu.addItem((item) =>
-		item
-			.setTitle(t('menu.open'))
-			.setIcon('file-input')
-			.onClick(() => void app.workspace.getLeaf(false).openFile(file)),
-	);
+	// Shortcuts show "Open note" at the top instead.
+	if (!is_shortcut) add_open_item(menu, app, file, t('menu.open'));
 	menu.addItem((item) =>
 		item
 			.setTitle(t('menu.open_new_tab'))
@@ -114,6 +123,10 @@ export function show_entry_menu(
 		is_top_level(index, parent_path) &&
 		add_put_item(menu, app, settings.structureKey, index, clipboard, index.start, t('menu.put_at_top'));
 	if (put_here || put_top) menu.addSeparator();
+	if (entry.command !== null) {
+		add_open_item(menu, app, file, t('menu.open_note'));
+		menu.addSeparator();
+	}
 	if (is_folder) {
 		menu.addItem((item) =>
 			item
@@ -127,6 +140,14 @@ export function show_entry_menu(
 				.setIcon('folder-plus')
 				.onClick(() => void open_new_note_dialog(app, settings, true, file)),
 		);
+		if (can_create_shortcuts(app)) {
+			menu.addItem((item) =>
+				item
+					.setTitle(t('menu.new_shortcut_here'))
+					.setIcon('square-arrow-out-up-right')
+					.onClick(() => open_new_shortcut_dialog(app, settings, file)),
+			);
+		}
 		// Only top-level folders carry a branch color; everything below inherits it.
 		if (entry.kind === 'moc' && is_top_level(index, parent_path)) {
 			add_color_item(menu, app, file, index.notes.get(file.path)?.color ?? null, event);
@@ -150,7 +171,7 @@ export function show_entry_menu(
 	add_trash_item(menu, app, settings, file);
 	menu.addSeparator();
 	if (show_more) {
-		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree);
+		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, entry.command !== null);
 	} else {
 		menu.addItem((item) =>
 			item

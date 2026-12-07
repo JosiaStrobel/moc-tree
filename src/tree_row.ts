@@ -1,4 +1,6 @@
-import { setIcon } from 'obsidian';
+import { setIcon, setTooltip } from 'obsidian';
+import type { ShortcutState } from './command_shortcut';
+import { t } from './i18n';
 import type { StructureIndex, TreeEntry } from './structure_index';
 import { render_markers } from './tree_markers';
 
@@ -23,6 +25,8 @@ export interface RowState {
 	is_open: boolean;
 	is_match: boolean;
 	child_count: number;
+	/** Set for shortcut notes (`moc-command`). */
+	shortcut?: ShortcutState | null;
 }
 
 /**
@@ -50,7 +54,15 @@ export function create_row(item_el: HTMLElement, index: StructureIndex, entry: T
 		row.dataset.path = entry.path;
 		row.dataset.key = state.key;
 	}
-	const icon = ROW_ICONS[entry.kind](state.is_open);
+	const shortcut = state.shortcut ?? null;
+	const icon = shortcut?.icon ?? ROW_ICONS[entry.kind](state.is_open);
+	if (shortcut) {
+		row.addClass('moc-tree-shortcut');
+		if (shortcut.missing) {
+			row.addClass('is-missing');
+			setTooltip(row, t('view.shortcut_missing', { id: entry.command ?? '' }));
+		}
+	}
 	if (icon !== null) setIcon(row.createDiv({ cls: 'moc-tree-row-icon' }), icon);
 	row.createDiv({ cls: 'tree-item-inner', text: entry.name });
 	render_markers(row, index, entry, state.parent);

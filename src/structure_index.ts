@@ -26,6 +26,8 @@ export interface NoteInput {
 	has_body: boolean;
 	/** Value of `moc-color` if it names a palette color; only used on top-level folders. */
 	color?: BranchColor | null;
+	/** Value of `moc-command`; only used on normal notes (shortcuts). */
+	command?: string | null;
 }
 
 /** Lookup tables built once per metadata change. */
@@ -65,6 +67,8 @@ export interface TreeEntry {
 	outside: boolean;
 	missing_title: boolean;
 	parent_count: number;
+	/** Command id of a shortcut note (`moc-command`); null for folders and plain notes. */
+	command: string | null;
 }
 
 /** Name shown in the UI: the title, or the file name as fallback. */
@@ -220,14 +224,16 @@ function trash_tops(trashed: readonly string[], children: ReadonlyMap<string, re
 /** Describe a single note as a tree row. */
 export function describe_note(index: StructureIndex, path: string, link = path): TreeEntry {
 	const note = index.notes.get(path);
+	const is_folder = note?.children != null;
 	return {
-		kind: note?.children ? 'moc' : 'note',
+		kind: is_folder ? 'moc' : 'note',
 		link,
 		path,
 		name: note ? display_name(note) : link,
 		outside: !note?.managed,
 		missing_title: note !== undefined && note.title === null,
 		parent_count: index.parents.get(path)?.length ?? 0,
+		command: is_folder ? null : (note?.command ?? null),
 	};
 }
 
@@ -254,6 +260,7 @@ export function child_entries(
 				outside: false,
 				missing_title: false,
 				parent_count: 0,
+				command: null,
 			};
 		}
 		const entry = describe_note(index, child.path, child.link);

@@ -514,3 +514,13 @@
 	background-color: var(--moc-tree-branch);
 	vertical-align: -0.05em;
 }
+
+/* Shortcut notes (moc-command): the icon shows they run a command; dimmed if it is missing here. */
+.moc-tree-shortcut .moc-tree-row-icon {
+	color: var(--text-muted);
+}
+
+.moc-tree-shortcut.is-missing .moc-tree-row-icon,
+.moc-tree-shortcut.is-missing .tree-item-inner {
+	color: var(--text-faint);
+}

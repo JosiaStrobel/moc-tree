@@ -145,6 +145,12 @@ const en = {
 	'titles.done': 'Added {count} titles.',
 	'titles.done_skipped': 'Added {count} titles, skipped {skipped} (see console).',
 	'notice.titles_failed': 'Adding titles failed, see console.',
+	'menu.open_note': 'Open note',
+	'view.shortcut_missing': 'Command not available here: {id}',
+	'notice.shortcut_missing': 'Command "{id}" is not available here, opening the note instead.',
+	'command.new_shortcut': 'New shortcut',
+	'menu.new_shortcut_here': 'New shortcut here',
+	'modal.command.placeholder': 'Choose the command for the shortcut',
 } as const;
 
 export type MessageKey = keyof typeof en;

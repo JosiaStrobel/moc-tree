@@ -23,6 +23,8 @@ export async function create_note_file(
 	settings: PluginSettings,
 	is_folder: boolean,
 	input: NewNoteInput,
+	/** Command id for a shortcut note (`moc-command`). */
+	command: string | null = null,
 ): Promise<TFile> {
 	const folder = normalizePath(settings.newNoteFolder);
 	await ensure_folder(app, settings.newNoteFolder);
@@ -30,7 +32,7 @@ export async function create_note_file(
 	const is_taken = (name: string): boolean => app.vault.getAbstractFileByPath(path_for(name)) !== null;
 	const base = input.file_name ?? default_file_name(settings.fileNaming, input.title, new Date());
 	const name = unique_name(base, is_taken);
-	const content = build_note_content(input.title, is_folder ? settings.structureKey : null, input.synonyms);
+	const content = build_note_content(input.title, is_folder ? settings.structureKey : null, input.synonyms, command);
 	return await app.vault.create(path_for(name), content);
 }
 
@@ -57,9 +59,20 @@ export async function open_new_note_dialog(
 	parent: TFile | null = null,
 ): Promise<void> {
 	const input = await ask_new_note(app, settings, is_folder);
-	if (!input) return;
+	if (input) await create_and_open(app, settings, is_folder, input, parent);
+}
+
+/** Create the note from the dialog input, open it and file it in `parent` if given. */
+export async function create_and_open(
+	app: App,
+	settings: PluginSettings,
+	is_folder: boolean,
+	input: NewNoteInput,
+	parent: TFile | null,
+	command: string | null = null,
+): Promise<void> {
 	try {
-		const file = await create_note_file(app, settings, is_folder, input);
+		const file = await create_note_file(app, settings, is_folder, input, command);
 		await app.workspace.getLeaf(false).openFile(file);
 		if (parent) await add_child(app, settings.structureKey, parent, file);
 	} catch (error) {
