@@ -50,9 +50,13 @@ export class SettingsTab extends PluginSettingTab {
 					},
 				],
 			},
+			// Lists have no description in the API: a row without control above the list carries title and text.
+			{
+				type: 'group',
+				items: [{ name: t('settings.watched_folders.heading'), desc: t('settings.watched_folders.desc') }],
+			},
 			{
 				type: 'list',
-				heading: t('settings.watched_folders.heading'),
 				emptyState: t('settings.watched_folders.empty'),
 				items: settings.watchedFolders.map((folder) => ({ name: folder })),
 				onDelete: (index) => void this.update_folders('watchedFolders', (folders) => folders.splice(index, 1)),
@@ -62,8 +66,11 @@ export class SettingsTab extends PluginSettingTab {
 				},
 			},
 			{
+				type: 'group',
+				items: [{ name: t('settings.shown_folders.heading'), desc: t('settings.shown_folders.desc') }],
+			},
+			{
 				type: 'list',
-				heading: t('settings.shown_folders.heading'),
 				emptyState: t('settings.shown_folders.empty'),
 				items: settings.shownFolders.map((folder) => ({ name: folder })),
 				onDelete: (index) => void this.update_folders('shownFolders', (folders) => folders.splice(index, 1)),
