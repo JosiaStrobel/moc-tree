@@ -96,3 +96,5 @@ _Archiv: abgeschlossene Schritte und ältere Sitzungsnotizen, chronologisch. Wir
 - 2026-11-19: „Hier ablegen“ ganz oben und farbig im Kontextmenü; Ordnerzeilen mit eigenem Text in der Ordner-Notiz zweigeteilt (links aufklappen, rechtes Drittel abgedunkelt mit „>“-Spitze öffnet die Notiz). Committet als `cb4c820`, Test in Obsidian und auf dem Tablet offen.
 
 - 2026-12-02: Handy: Suchfeld war unsichtbar, weil Obsidian Drawer-Toolbars am Phone `position: absolute` unten anheftet; im sticky Header lag die Leiste über dem Suchfeld → `position: static` für unsere Toolbar. Dialoge „Neue Notiz“ und „Titel ändern“ auf Mobilgeräten oben (Klasse `moc-tree-top-modal`). Test am Handy offen.
+
+- 2026-12-02: Drag & Drop zwischen Zeilen: Lücke über jeder Zeile gehört zur Zeile (unsichtbares `::before`, kein toter Spalt mehr), Randzonen der Ordner 30 % statt 25 % (`src/drop_zone.ts` mit Tests), Einfügelinie mittig in der Lücke (`::after`), unter einem offenen Ordner-Kopf heißt „danach“ jetzt „vor das erste Kind“. In Obsidian getestet. Bereiche Folders, Orphans, Trash mit deutlicher Trennlinie davor (2 px).

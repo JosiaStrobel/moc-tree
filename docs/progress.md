@@ -29,8 +29,9 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. README mit Nutzeranleitung, danach Version 0.2.0
+3. Verknüpfungen zu Ansichten (`moc-command`, Konzept Punkt 8, Teilschritte 8a–8d)
+4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
+5. README mit Nutzeranleitung, danach Version 0.2.0
 
 ## Offene Punkte und Ideen
 
@@ -52,8 +53,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
+- 2026-12-07: Verknüpfungen zu Ansichten im Konzept abgestimmt (Punkt 8, `moc-command`, Befehl „Neue Verknüpfung“): ersetzt Ribbon-Icons themenbezogener Plugins durch Einträge an passender Stelle im Baum. Noch nicht umgesetzt. Offen: Regel „ein Ribbon-Icon pro Plugin“ für die globale Vorlage und bible-annotating (4 Icons).
+
 - 2026-12-04: Regel „Feld- und Wertnamen auf Englisch“ geprüft: Felder (`children`, `title`, `aliases`, `tags`, `moc-color`) passten schon; Standard des Papierkorb-Tags von `papierkorb` auf `trash` geändert (gespeicherte Einstellung bleibt). Test-Vault umgestellt und in Obsidian getestet; echter Vault nutzte schon `trash`, keine Umstellung nötig.
 
 - 2026-12-02: Farbakzent für Zweige (7a–7c): `moc-color` an Ordnern der obersten Ebene (`src/branch_color.ts` mit Tests, `index.colors`), Klasse `moc-tree-branch moc-tree-color-<name>` am obersten Ordner, Rest per CSS-Vererbung: getönte Flächen (a), farbige Ordner-Symbole auch auf dem Weg zur aktiven Notiz (b). Kontextmenü „Farbe“ öffnet ein zweites Menü mit Farbpunkten und „Keine“ (`src/branch_color_menu.ts`, zeilenweise per `set_scalar`/`remove_key`). Zeile zu `moc-color` in der Erklärung von `structure.md`. In Obsidian getestet; Tönung danach von 1,5 auf 2 verstärkt (`--moc-tree-branch-strength`). Abstand über obersten Ordnern 4 px statt 12 px, Lücke gehört als Ablagefläche zur Zeile; Tönung auch zugeklappt ausprobiert und verworfen.
-
-- 2026-12-02: Drag & Drop zwischen Zeilen: Lücke über jeder Zeile gehört zur Zeile (unsichtbares `::before`, kein toter Spalt mehr), Randzonen der Ordner 30 % statt 25 % (`src/drop_zone.ts` mit Tests), Einfügelinie mittig in der Lücke (`::after`), unter einem offenen Ordner-Kopf heißt „danach“ jetzt „vor das erste Kind“. In Obsidian getestet. Bereiche Folders, Orphans, Trash mit deutlicher Trennlinie davor (2 px).
