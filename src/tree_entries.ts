@@ -9,10 +9,12 @@ import type { PluginSettings } from './settings';
 import { child_entries, type StructureIndex, type TreeEntry } from './structure_index';
 import type { TreeClipboard } from './tree_clipboard';
 import type { TreeDrag } from './tree_drag';
+import { text_snippet, type TextDoc } from './text_search';
 import { is_hit, type SearchFilter } from './tree_find';
 import { subtree_keys } from './tree_keys';
 import { show_entry_menu } from './tree_menu';
 import { add_note_half, create_row, MAX_INDENT_DEPTH } from './tree_row';
+import { TreeSnippet } from './tree_snippet';
 import { show_trash_menu } from './trash_actions';
 
 /** What the entry renderer needs from the sidebar. */
@@ -24,11 +26,15 @@ export interface EntryHost {
 	drag: TreeDrag | null;
 	clipboard: TreeClipboard;
 	rerender: () => void;
+	/** Prepared note text for snippets of text hits, if read. */
+	text_doc: (path: string) => TextDoc | undefined;
 }
 
 /** Renders tree entries recursively and handles their clicks. */
 export class TreeEntries {
 	private readonly clicks = new DoubleClickTracker();
+	/** Snippet field of text hits; closed on every redraw. */
+	readonly snippet = new TreeSnippet();
 
 	constructor(private readonly host: EntryHost) {}
 
@@ -53,6 +59,14 @@ export class TreeEntries {
 		// Below the hidden start MOC, rows are indented as if it were not there.
 		const depth = ancestors.length - (index.start !== null && ancestors[0] === index.start ? 1 : 0);
 		const children = entry.kind === 'moc' && path !== null ? child_entries(index, path, new Set(chain), in_trash) : [];
+		const text_hit = filter !== null && path !== null && filter.text.has(path);
+		const snippet = () => {
+			const doc = path === null ? undefined : this.host.text_doc(path);
+			return doc && filter ? text_snippet(doc.text, filter.terms) : null;
+		};
+		// The marker handler needs the row, which exists only after create_row.
+		let row_el: HTMLElement | null = null;
+		const row_ref = () => row_el as HTMLElement;
 		const row = create_row(item, index, entry, {
 			key,
 			depth,
@@ -60,9 +74,19 @@ export class TreeEntries {
 			is_open,
 			is_match: path !== null && (filter?.matches.has(path) ?? false),
 			is_similar: path !== null && (filter?.similar.has(path) ?? false),
+			on_text_marker: text_hit ? () => this.snippet.toggle(row_ref(), snippet) : null,
 			child_count: children.length,
 			shortcut: entry.command === null ? null : shortcut_state(app, entry.command),
 		});
+		row_el = row;
+		if (text_hit) {
+			row.addEventListener('pointerenter', (event) => {
+				if (event.pointerType === 'mouse') this.snippet.show(row, snippet(), false);
+			});
+			row.addEventListener('pointerleave', (event) => {
+				if (event.pointerType === 'mouse') this.snippet.hover_end(row);
+			});
+		}
 		if (expandable && path !== null && index.notes.get(path)?.has_body) {
 			add_note_half(row, t('view.open_folder_note'), (event) => this.open_entry(entry, event));
 		}

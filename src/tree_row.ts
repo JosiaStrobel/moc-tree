@@ -26,6 +26,8 @@ export interface RowState {
 	is_match: boolean;
 	/** Found only by similarity (see `similar_search.ts`). */
 	is_similar: boolean;
+	/** Set for text hits: opens the snippet from the text marker. */
+	on_text_marker?: ((event: MouseEvent) => void) | null;
 	child_count: number;
 	/** Set for shortcut notes (`moc-command`). */
 	shortcut?: ShortcutState | null;
@@ -68,7 +70,7 @@ export function create_row(item_el: HTMLElement, index: StructureIndex, entry: T
 	}
 	if (icon !== null) setIcon(row.createDiv({ cls: 'moc-tree-row-icon' }), icon);
 	row.createDiv({ cls: 'tree-item-inner', text: entry.name });
-	render_markers(row, index, entry, state.parent, state.is_similar);
+	render_markers(row, index, entry, state.parent, { similar: state.is_similar, on_text: state.on_text_marker ?? null });
 	if (state.child_count > 0) row.createDiv({ cls: 'moc-tree-count', text: String(state.child_count) });
 	return row;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { build_structure_index, type NoteInput } from './structure_index';
+import { text_doc } from './text_search';
 import { build_search_filter, find_positions, match_ancestors } from './tree_find';
 
 /** Managed note input; `kids` makes it a folder. */
@@ -71,5 +72,27 @@ describe('build_search_filter', () => {
 		const filter = build_search_filter(words, 'werk', 500);
 		expect(filter?.matches.size).toBe(12);
 		expect(filter?.similar.size).toBe(0);
+	});
+});
+
+describe('build_search_filter with text', () => {
+	const notes = build_structure_index([note('Römer', ['Gnade']), note('Gnade'), note('Glaube'), note('Werke')]);
+	const docs: Record<string, string> = { Werke: 'Aus Gnade allein', Glaube: 'Glaube kommt aus dem Hören', Römer: 'Brief' };
+	const text_docs = (paths: readonly string[]) => paths.map((path) => text_doc(path, docs[path] ?? ''));
+
+	it('adds text hits that are no title hits, with their folders', () => {
+		const filter = build_search_filter(notes, 'gnade', 500, text_docs);
+		expect([...(filter?.matches ?? [])]).toEqual(['Gnade']);
+		expect([...(filter?.text ?? [])]).toEqual(['Werke']);
+		expect(filter?.terms).toEqual(['gnade']);
+	});
+
+	it('combines words from title and text', () => {
+		const filter = build_search_filter(notes, 'glaube hören', 500, text_docs);
+		expect([...(filter?.text ?? [])]).toEqual(['Glaube']);
+	});
+
+	it('finds no text hits without the text search', () => {
+		expect(build_search_filter(notes, 'allein', 500)?.text.size).toBe(0);
 	});
 });

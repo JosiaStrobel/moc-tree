@@ -1,8 +1,10 @@
-import { debounce, ItemView, Notice, Platform, SearchComponent, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
+import { debounce, ItemView, Notice, Platform, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
 import { color_class } from './branch_color';
 import { check_structure } from './check_structure';
 import { position_key } from './expand_state';
 import { ExpandStore } from './expand_store';
+import { SearchBar } from './search_bar';
+import { TextIndex } from './text_index';
 import { t } from './i18n';
 import { type PluginSettings, TREE_SIZES } from './settings';
 import { child_entries, describe_note, type StructureIndex } from './structure_index';
@@ -10,7 +12,7 @@ import type { StructureStore } from './structure_store';
 import { TreeClipboard } from './tree_clipboard';
 import { TreeDrag } from './tree_drag';
 import { TreeEntries } from './tree_entries';
-import { build_search_filter, find_positions } from './tree_find';
+import { build_search_filter, find_positions, text_search_paths } from './tree_find';
 import { subtree_keys } from './tree_keys';
 import { find_row, flash_row, mark_active_rows } from './tree_active';
 import { is_in_folders } from './scope';
@@ -55,9 +57,10 @@ export class StructureView extends ItemView {
 	private readonly clipboard = new TreeClipboard(() => this.render());
 	private readonly entries: TreeEntries;
 	private pending_el: HTMLElement | null = null;
-	private search: SearchComponent | null = null;
+	private search: SearchBar | null = null;
+	/** Note text for the text search, read only while it is switched on. */
+	private readonly text_index: TextIndex;
 	private tree_el: HTMLElement | null = null;
-	private query = '';
 	/** Last revealed note and position, so repeated reveals cycle through all positions. */
 	private reveal_cursor: { path: string; position: number } | null = null;
 
@@ -71,6 +74,7 @@ export class StructureView extends ItemView {
 		this.expand = new ExpandStore(this.app);
 		this.drag = Platform.isMobile ? null : new TreeDrag(this.app, get_settings, () => this.store.get_index());
 		this.drag?.attach_keys(this);
+		this.text_index = new TextIndex(this.app, () => text_search_paths(this.store.get_index()));
 		this.entries = new TreeEntries({
 			app: this.app,
 			get_settings,
@@ -78,6 +82,7 @@ export class StructureView extends ItemView {
 			drag: this.drag,
 			clipboard: this.clipboard,
 			rerender: () => this.render(),
+			text_doc: (path) => this.text_index.get(path),
 		});
 	}
 
@@ -114,16 +119,25 @@ export class StructureView extends ItemView {
 				action: () => void check_structure(this.app, this.store, this.get_settings().structureKey),
 			},
 		]);
-		this.search = new SearchComponent(header).setPlaceholder(t('view.search_placeholder')).onChange((value) => {
-			this.query = value;
-			this.render();
-		});
+		this.addChild(this.text_index);
+		this.search = new SearchBar(header, this.app, this.text_index, () => this.render());
+		this.register(
+			this.text_index.on_change(() => {
+				if (this.search?.text_search && this.search.query.trim() !== '') this.render();
+			}),
+		);
 		this.pending_el = header.createDiv({ cls: 'moc-tree-pending-bar' });
 		this.tree_el = this.contentEl.createDiv({ cls: 'moc-tree-tree' });
+		this.registerDomEvent(this.contentEl, 'pointerdown', (event) => this.entries.snippet.close_unless_inside(event.target));
 		this.registerDomEvent(this.contentEl, 'keydown', (event) => {
 			if (event.key === 'Escape' && this.clipboard.pending) this.clipboard.set(null);
 		});
-		this.register(this.store.on_change(() => this.render()));
+		this.register(
+			this.store.on_change(() => {
+				this.text_index.refresh();
+				this.render();
+			}),
+		);
 		this.registerEvent(this.app.vault.on('rename', (file, old_path) => this.expand.rename(old_path, file.path)));
 		this.registerEvent(this.app.workspace.on('file-open', () => this.mark_active()));
 		// Notes refresh through the store; other files in shown folders fire no metadata events.
@@ -148,8 +162,7 @@ export class StructureView extends ItemView {
 
 	/** Show a note in the tree: expand the way to it, scroll there and highlight it. */
 	reveal(path: string): void {
-		this.search?.setValue('');
-		this.query = '';
+		this.search?.clear();
 		const index = this.store.get_index();
 		const positions = find_positions(index, path);
 		if (positions.length === 0) {
@@ -186,6 +199,7 @@ export class StructureView extends ItemView {
 		const tree_el = this.tree_el;
 		if (!tree_el) return;
 		const index = this.store.get_index();
+		this.entries.snippet.close();
 		tree_el.empty();
 		this.clipboard.revalidate(index, (path) => this.app.vault.getFileByPath(path) !== null);
 		if (this.pending_el) render_pending_bar(this.pending_el, index, this.clipboard);
@@ -196,9 +210,13 @@ export class StructureView extends ItemView {
 			tree_el.createDiv({ cls: 'pane-empty', text: t('view.empty') });
 			return;
 		}
-		const filter = build_search_filter(index, this.query, MAX_SEARCH_HITS);
-		const folders = visible_folder_trees(all_folders, this.query);
-		if (filter && filter.matches.size === 0 && filter.similar.size === 0 && folders.length === 0) {
+		const search = this.search;
+		const query = search?.query ?? '';
+		const text_docs = search?.text_search ? (paths: readonly string[]) => this.text_index.docs_for(paths) : null;
+		const filter = build_search_filter(index, query, MAX_SEARCH_HITS, text_docs);
+		const folders = visible_folder_trees(all_folders, query);
+		if (search?.reading) tree_el.createDiv({ cls: 'moc-tree-search-hint', text: t('view.reading_text') });
+		if (filter && ![...filter.matches, ...filter.text, ...filter.similar].length && folders.length === 0) {
 			tree_el.createDiv({ cls: 'pane-empty', text: t('view.no_results') });
 			return;
 		}
