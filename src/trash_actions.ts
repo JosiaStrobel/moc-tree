@@ -77,12 +77,12 @@ function confirm_empty_trash(app: App, settings: PluginSettings, index: Structur
 	]).open();
 }
 
-/** "Move to trash" or "Restore", depending on the note's state. */
-export function add_trash_item(menu: Menu, app: App, settings: PluginSettings, file: TFile): void {
+/** "Move to trash" (with `short`: "Trash") or "Restore", depending on the note's state. */
+export function add_trash_item(menu: Menu, app: App, settings: PluginSettings, file: TFile, short = false): void {
 	const trashed = file_is_trashed(app, settings, file);
 	menu.addItem((item) =>
 		item
-			.setTitle(t(trashed ? 'menu.restore' : 'menu.trash'))
+			.setTitle(t(trashed ? 'menu.restore' : short ? 'menu.trash_short' : 'menu.trash'))
 			.setIcon(trashed ? 'rotate-ccw' : 'trash-2')
 			.onClick(() => void (trashed ? restore(app, settings, file) : move_to_trash(app, settings, file))),
 	);
