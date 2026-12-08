@@ -151,6 +151,8 @@ export function show_entry_menu(
 	order: readonly string[] | null = null,
 	/** Open the "Move" submenu right away (after a reorder move). */
 	open_move = false,
+	/** Marks the row while the menu is open; returns the unmark, called when the menu closes. */
+	mark: (() => () => void) | null = null,
 ): void {
 	const file = file_at(app, entry.path);
 	if (!file || entry.kind === 'dead') return;
@@ -187,7 +189,7 @@ export function show_entry_menu(
 	}
 
 	const reopen = (next: string[]) =>
-		show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, next, true);
+		show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, next, true, mark);
 	with_section(menu, MOVE, () => {
 		add_reorder_items(menu, app, key, index, file.path, parent_path, order, reopen);
 		add_pick_items(menu, clipboard, file.path, parent_path);
@@ -221,6 +223,8 @@ export function show_entry_menu(
 			if (Platform.isDesktopApp) add_open_item(menu, app, file, t('menu.open_new_window'), 'picture-in-picture-2', 'window');
 		});
 	}
+	const unmark = mark?.();
+	if (unmark) menu.onHide(unmark);
 	menu.showAtMouseEvent(event);
 	if (open_move) open_submenu(menu, t('menu.move_group'));
 }

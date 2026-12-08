@@ -42,8 +42,33 @@ export class TreeEntries {
 	private readonly clicks = new DoubleClickTracker();
 	/** Snippet field of text hits; closed on every redraw. */
 	readonly snippet = new TreeSnippet();
+	/** Position key of the row whose context menu is open; marked across redraws. */
+	private menu_key: string | null = null;
+	private menu_row: HTMLElement | null = null;
+	/** Counts menu openings, so a reopened menu is not unmarked by the old one closing. */
+	private menu_token = 0;
 
 	constructor(private readonly host: EntryHost) {}
+
+	/** Mark `row` as the target of the open menu; returns the unmark for the menu's close. */
+	private mark_menu_row(key: string | null, row: HTMLElement): () => void {
+		const token = ++this.menu_token;
+		this.menu_key = key;
+		// After a reorder the tree may be redrawn: the current row for the key replaces `row`.
+		this.set_menu_row(this.menu_row?.isConnected && this.menu_row.dataset.key === key ? this.menu_row : row);
+		return () => {
+			if (token !== this.menu_token) return;
+			this.menu_key = null;
+			this.set_menu_row(null);
+		};
+	}
+
+	/** Move the menu marker to `row` (null: none). */
+	private set_menu_row(row: HTMLElement | null): void {
+		this.menu_row?.removeClass('moc-tree-menu-target');
+		this.menu_row = row;
+		row?.addClass('moc-tree-menu-target');
+	}
 
 	/** One row with icon, name, markers and child count; expanded folders render their children. */
 	render(
@@ -88,6 +113,7 @@ export class TreeEntries {
 			embed_problem: embed?.problem ?? null,
 		});
 		row_el = row;
+		if (key !== null && key === this.menu_key) this.set_menu_row(row);
 		if (text_hit) {
 			row.addEventListener('pointerenter', (event) => {
 				if (event.pointerType === 'mouse') this.snippet.show(row, snippet(), false);
@@ -122,7 +148,8 @@ export class TreeEntries {
 				expandable && path !== null
 					? (open: boolean) => this.toggle_subtree(subtree_keys(index, ancestors, path), open)
 					: null;
-			show_entry_menu(app, this.host.get_settings(), index, clipboard, entry, parent, event, toggle);
+			const mark = () => this.mark_menu_row(key, row);
+			show_entry_menu(app, this.host.get_settings(), index, clipboard, entry, parent, event, toggle, null, false, mark);
 		});
 
 		if (is_open && path !== null) {

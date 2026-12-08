@@ -343,6 +343,13 @@
 	opacity: 0.6;
 }
 
+/* Row whose context menu is open: stays in view while it moves. */
+.moc-tree-view .tree-item-self.moc-tree-menu-target {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	background-color: var(--background-modifier-hover);
+}
+
 .moc-tree-pending-bar {
 	display: flex;
 	align-items: center;
