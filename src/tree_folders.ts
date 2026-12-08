@@ -1,5 +1,6 @@
-import { type App, Keymap, Menu, type PaneType, setIcon } from 'obsidian';
+import { type App, Keymap, Menu, type PaneType, setIcon, setTooltip } from 'obsidian';
 import type { ExpandStore } from './expand_store';
+import { FolderSuggestModal } from './folder_suggest_modal';
 import {
 	build_folder_tree,
 	filter_folder_tree,
@@ -10,6 +11,7 @@ import {
 	type FolderNode,
 } from './folder_tree';
 import { t } from './i18n';
+import { is_in_folders } from './scope';
 import { query_terms } from './search_query';
 import { read_title } from './structure_frontmatter';
 import type { TreeClipboard } from './tree_clipboard';
@@ -62,6 +64,9 @@ export function expand_to_folder_note(expand: ExpandStore, trees: readonly Folde
 	return true;
 }
 
+/** Change the list of shown folders in the settings and save. */
+export type ShownFoldersUpdate = (change: (folders: string[]) => string[]) => Promise<void>;
+
 /** What the folders section needs from the sidebar. */
 export interface FolderSectionHost {
 	app: App;
@@ -71,6 +76,9 @@ export interface FolderSectionHost {
 	/** "Also file in" picks a note here; "Put here" on a folder files it. */
 	clipboard: TreeClipboard;
 	rerender: () => void;
+	/** The shown folders from the settings, the roots of the section. */
+	shown: readonly string[];
+	update_shown: ShownFoldersUpdate;
 }
 
 /** Section with the shown real folders; `filtering` opens every folder and ignores the stored state. */
@@ -91,10 +99,27 @@ export function render_folders(
 			host.expand.set_folders_collapsed(!host.expand.folders_collapsed);
 			host.rerender();
 		},
-		setup_header: () => {},
+		setup_header: (header) => add_folder_button(header, host),
 		render_rows: (el) => {
 			for (const tree of trees) render_folder(el, host, tree, 0, filtering);
 		},
+	});
+}
+
+/** "+" in the section header: pick a vault folder that is not shown yet and add it. */
+function add_folder_button(header: HTMLElement, host: FolderSectionHost): void {
+	const button = header.createDiv({ cls: 'clickable-icon moc-tree-section-action' });
+	setIcon(button, 'plus');
+	setTooltip(button, t('view.folders_add'));
+	button.addEventListener('click', (event) => {
+		event.stopPropagation();
+		new FolderSuggestModal(
+			host.app,
+			(folder) => void host.update_shown((folders) => [...folders, folder.path]),
+			(folder) => {
+				return !host.shown.includes(folder.path) && !is_in_folders(folder.path, host.shown);
+			},
+		).open();
 	});
 }
 
@@ -133,6 +158,7 @@ function render_folder(parent_el: HTMLElement, host: FolderSectionHost, node: Fo
 		const menu = new Menu();
 		menu.addItem((entry) => entry.setTitle(t('menu.expand_all')).setIcon('chevrons-up-down').onClick(() => toggle_subtree(true)));
 		menu.addItem((entry) => entry.setTitle(t('menu.collapse_all')).setIcon('chevrons-down-up').onClick(() => toggle_subtree(false)));
+		if (depth === 0) add_remove_item(menu, host, node.path);
 		menu.showAtMouseEvent(event);
 	});
 	if (!is_open) return;
@@ -167,6 +193,17 @@ function render_file(parent_el: HTMLElement, host: FolderSectionHost, node: File
 		if (node.is_note) add_file_in_item(menu, host, node);
 		menu.showAtMouseEvent(event);
 	});
+}
+
+/** "Remove from shown folders" for a section root; the folder itself stays untouched. */
+function add_remove_item(menu: Menu, host: FolderSectionHost, path: string): void {
+	menu.addSeparator();
+	menu.addItem((entry) =>
+		entry
+			.setTitle(t('menu.remove_shown_folder'))
+			.setIcon('eye-off')
+			.onClick(() => void host.update_shown((folders) => folders.filter((folder) => folder !== path))),
+	);
 }
 
 /** "Also file in" for a note: pick it, then "Put here" on a folder files it. */

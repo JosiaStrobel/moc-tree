@@ -83,7 +83,7 @@ export default class MainPlugin extends Plugin {
 				return true;
 			},
 		});
-		this.registerView(STRUCTURE_VIEW_TYPE, (leaf) => new StructureView(leaf, this.structure, () => this.settings));
+		this.registerView(STRUCTURE_VIEW_TYPE, (leaf) => new StructureView(leaf, this.structure, () => this.settings, (change) => this.update_shown_folders(change)));
 		this.addRibbonIcon('list-tree', t('command.open_structure'), () => void open_structure_view(this.app));
 		this.addCommand({
 			id: 'open-structure',
@@ -166,6 +166,12 @@ export default class MainPlugin extends Plugin {
 	}
 
 	/** Persist the current settings to data.json. */
+	/** Apply a change to the shown folders and save (the sidebar redraws through the store). */
+	async update_shown_folders(change: (folders: string[]) => string[]): Promise<void> {
+		this.settings = parse_settings({ ...this.settings, shownFolders: change([...this.settings.shownFolders]) });
+		await this.save_settings();
+	}
+
 	async save_settings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.structure.invalidate();

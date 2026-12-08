@@ -64,6 +64,8 @@ const en = {
 	'menu.collapse_all': 'Collapse all subfolders',
 	'view.orphans_heading': 'Orphans',
 	'view.folders_heading': 'Folders',
+	'view.folders_add': 'Add shown folder',
+	'menu.remove_shown_folder': 'Remove from shown folders',
 	'view.marker.dead': 'Note not found',
 	'view.marker.cycle': 'Contains itself, not expanded',
 	'view.marker.outside': 'Outside the managed folders',

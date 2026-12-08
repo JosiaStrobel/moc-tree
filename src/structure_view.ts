@@ -22,6 +22,7 @@ import {
 	expand_to_folder_note,
 	FOLDERS_SECTION,
 	render_folders,
+	type ShownFoldersUpdate,
 	visible_folder_trees,
 } from './tree_folders';
 import { render_toolbar } from './tree_toolbar';
@@ -64,6 +65,7 @@ export class StructureView extends ItemView {
 		leaf: WorkspaceLeaf,
 		private readonly store: StructureStore,
 		private readonly get_settings: () => PluginSettings,
+		private readonly update_shown_folders: ShownFoldersUpdate,
 	) {
 		super(leaf);
 		this.expand = new ExpandStore(this.app);
@@ -212,7 +214,7 @@ export class StructureView extends ItemView {
 			}
 		}
 		const host = this.section_host(index);
-		render_folders(tree_el, host, folders, filter !== null);
+		render_folders(tree_el, { ...host, shown: this.get_settings().shownFolders, update_shown: this.update_shown_folders }, folders, filter !== null);
 		render_orphans(tree_el, host, filter);
 		// Search skips trashed notes, so the trash is only shown without a query.
 		if (!filter && index.trash.length > 0) render_trash(tree_el, host);

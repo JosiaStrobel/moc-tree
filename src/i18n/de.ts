@@ -66,6 +66,8 @@ const de: Messages = {
 	'menu.collapse_all': 'Alle Unterordner zuklappen',
 	'view.orphans_heading': 'Waisen',
 	'view.folders_heading': 'Ordner',
+	'view.folders_add': 'Angezeigten Ordner hinzufügen',
+	'menu.remove_shown_folder': 'Aus angezeigten Ordnern entfernen',
 	'view.marker.dead': 'Notiz nicht gefunden',
 	'view.marker.cycle': 'Enthält sich selbst, nicht aufgeklappt',
 	'view.marker.outside': 'Außerhalb der verwalteten Ordner',
