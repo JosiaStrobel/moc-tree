@@ -1,0 +1,142 @@
+/** Rows of the MOC tree: rendering, clicks and context menus of single entries. */
+import { type App, Keymap, Notice, type TFile } from 'obsidian';
+import { run_shortcut, shortcut_state } from './command_shortcut';
+import { DoubleClickTracker } from './double_click';
+import { position_key } from './expand_state';
+import type { ExpandStore } from './expand_store';
+import { t } from './i18n';
+import type { PluginSettings } from './settings';
+import { child_entries, type StructureIndex, type TreeEntry } from './structure_index';
+import type { TreeClipboard } from './tree_clipboard';
+import type { TreeDrag } from './tree_drag';
+import type { SearchFilter } from './tree_find';
+import { subtree_keys } from './tree_keys';
+import { show_entry_menu } from './tree_menu';
+import { add_note_half, create_row, MAX_INDENT_DEPTH } from './tree_row';
+import { show_trash_menu } from './trash_actions';
+
+/** What the entry renderer needs from the sidebar. */
+export interface EntryHost {
+	app: App;
+	get_settings: () => PluginSettings;
+	expand: ExpandStore;
+	/** Drag and drop on desktop only; touch uses the context menu. */
+	drag: TreeDrag | null;
+	clipboard: TreeClipboard;
+	rerender: () => void;
+}
+
+/** Renders tree entries recursively and handles their clicks. */
+export class TreeEntries {
+	private readonly clicks = new DoubleClickTracker();
+
+	constructor(private readonly host: EntryHost) {}
+
+	/** One row with icon, name, markers and child count; expanded folders render their children. */
+	render(
+		parent_el: HTMLElement,
+		index: StructureIndex,
+		entry: TreeEntry,
+		ancestors: readonly string[],
+		filter: SearchFilter | null,
+		in_trash = false,
+	): HTMLElement | null {
+		const { app, expand, drag, clipboard } = this.host;
+		const path = entry.path;
+		if (filter && (path === null || !(filter.matches.has(path) || filter.ancestors.has(path)))) return null;
+		const item = parent_el.createDiv({ cls: 'tree-item' });
+		const parent = ancestors[ancestors.length - 1] ?? null;
+		const key = path === null ? null : position_key(ancestors, path);
+		const expandable = entry.kind === 'moc' && key !== null;
+		const is_open = expandable && (expand.has(key) || (path !== null && (filter?.ancestors.has(path) ?? false)));
+		const chain = path === null ? ancestors : [...ancestors, path];
+		// Below the hidden start MOC, rows are indented as if it were not there.
+		const depth = ancestors.length - (index.start !== null && ancestors[0] === index.start ? 1 : 0);
+		const children = entry.kind === 'moc' && path !== null ? child_entries(index, path, new Set(chain), in_trash) : [];
+		const row = create_row(item, index, entry, {
+			key,
+			depth,
+			parent,
+			is_open,
+			is_match: path !== null && (filter?.matches.has(path) ?? false),
+			child_count: children.length,
+			shortcut: entry.command === null ? null : shortcut_state(app, entry.command),
+		});
+		if (expandable && path !== null && index.notes.get(path)?.has_body) {
+			add_note_half(row, t('view.open_folder_note'), (event) => this.open_entry(entry, event));
+		}
+		if (!in_trash) drag?.attach_row(row, entry, parent, is_open ? (children[0]?.path ?? null) : null);
+		const pending = clipboard.pending;
+		if (!in_trash && pending?.path === path && pending.from === parent) row.addClass('moc-tree-picked');
+		row.addEventListener('click', (event) => {
+			if (expandable) this.click_folder(index, ancestors, key, entry, event);
+			else if (entry.command !== null && !in_trash && !Keymap.isModEvent(event)) {
+				run_shortcut(app, entry.command, () => this.open_entry(entry, event));
+			} else this.open_entry(entry, event);
+		});
+		row.addEventListener('contextmenu', (event) => {
+			event.preventDefault();
+			if (in_trash) {
+				show_trash_menu(app, this.host.get_settings(), index, entry, event);
+				return;
+			}
+			const toggle =
+				expandable && path !== null
+					? (open: boolean) => this.toggle_subtree(subtree_keys(index, ancestors, path), open)
+					: null;
+			show_entry_menu(app, this.host.get_settings(), index, clipboard, entry, parent, event, toggle);
+		});
+
+		if (is_open && path !== null) {
+			const children_el = item.createDiv({ cls: 'tree-item-children' });
+			// The whole open folder (header row and children) forms one surface, shaded by level.
+			item.addClass('moc-tree-block');
+			item.dataset.level = String(Math.min(depth + 1, MAX_INDENT_DEPTH));
+			for (const child of children) this.render(children_el, index, child, chain, filter, in_trash);
+		}
+		return item;
+	}
+
+	/**
+	 * Click on a folder: toggle it; Shift toggles the whole subtree; a double click (or modifier
+	 * click) opens the folder note. The second click of a double click undoes the first toggle.
+	 */
+	private click_folder(
+		index: StructureIndex,
+		ancestors: readonly string[],
+		key: string,
+		entry: TreeEntry,
+		event: MouseEvent,
+	): void {
+		if (event.shiftKey && entry.path !== null) {
+			event.preventDefault();
+			this.toggle_subtree(subtree_keys(index, ancestors, entry.path), !this.host.expand.has(key));
+			return;
+		}
+		if (Keymap.isModEvent(event)) {
+			this.open_entry(entry, event);
+			return;
+		}
+		const is_double = this.clicks.click(key, event.timeStamp);
+		this.host.expand.toggle(key);
+		this.host.rerender();
+		if (is_double) this.open_entry(entry, event);
+	}
+
+	/** Expand or collapse a set of tree positions at once. */
+	private toggle_subtree(keys: readonly string[], open: boolean): void {
+		this.host.expand.set(keys, open);
+		this.host.rerender();
+	}
+
+	/** Open the note of a row; modifier click opens a new tab. */
+	private open_entry(entry: TreeEntry, event: MouseEvent): void {
+		const app = this.host.app;
+		const file: TFile | null = entry.path === null ? null : app.vault.getFileByPath(entry.path);
+		if (!file) {
+			new Notice(t('view.marker.dead'));
+			return;
+		}
+		void app.workspace.getLeaf(Keymap.isModEvent(event)).openFile(file);
+	}
+}

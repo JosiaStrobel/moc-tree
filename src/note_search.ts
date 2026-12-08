@@ -1,48 +1,56 @@
-/** Find managed notes by title and aliases for link suggestions (no Obsidian dependency). */
+/** Find managed notes by title and aliases, for the sidebar and link suggestions (no Obsidian dependency). */
+import { fold, query_terms, text_rank } from './search_query';
 import { display_name, type NoteInput } from './structure_index';
 
-/** One search hit; `alias` is set if the match came from an alias. */
+/** One search hit; `alias` is set if the match came (also) from an alias. */
 export interface NoteMatch {
 	path: string;
 	name: string;
 	alias: string | null;
 }
 
-/** Lower case without accents, for tolerant matching. */
-export function fold(text: string): string {
-	return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
+/** Score offset of a match in one alias, after all title matches. */
+const ALIAS_SCORE = 3;
+/** Score of terms spread over the title and aliases, after everything else. */
+const SPREAD_SCORE = 6;
 
-/** Rank of a text for the query: 0 prefix, 1 contained, null no match. */
-function rank(text: string, query: string): number | null {
-	const index = fold(text).indexOf(query);
-	if (index < 0) return null;
-	return index === 0 ? 0 : 1;
+/** Best match of a note for the terms, or null; lower scores rank first. */
+function score_note(name: string, aliases: readonly string[], terms: readonly string[]): { score: number; alias: string | null } | null {
+	const title_rank = text_rank(fold(name), terms);
+	if (title_rank !== null) return { score: title_rank, alias: null };
+	const folded_aliases = aliases.map(fold);
+	let best: { score: number; alias: string } | null = null;
+	folded_aliases.forEach((folded, i) => {
+		const rank = text_rank(folded, terms);
+		if (rank !== null && (best === null || ALIAS_SCORE + rank < best.score)) best = { score: ALIAS_SCORE + rank, alias: aliases[i]! };
+	});
+	if (best) return best;
+	// Every term must still occur somewhere; show the alias holding most of those missing in the title.
+	const folded_name = fold(name);
+	const missing = terms.filter((term) => !folded_name.includes(term));
+	if (!missing.every((term) => folded_aliases.some((text) => text.includes(term)))) return null;
+	let shown: string | null = null;
+	let most = 0;
+	folded_aliases.forEach((folded, i) => {
+		const count = missing.filter((term) => folded.includes(term)).length;
+		if (count > most) [shown, most] = [aliases[i]!, count];
+	});
+	return { score: SPREAD_SCORE, alias: shown };
 }
 
 /**
- * Managed notes matching the query, best first: title prefix, title contains,
- * alias prefix, alias contains; ties sorted by name. Empty query lists all notes; trashed notes are skipped.
+ * Managed notes matching the query (see `search_query.ts`), best first: whole title, then one
+ * alias, then terms spread over both; within each, title start before word start before inside a
+ * word; ties sorted by name. Empty query lists all notes; trashed notes are skipped.
  */
 export function search_notes(notes: Iterable<NoteInput>, query: string, limit: number): NoteMatch[] {
-	const folded = fold(query.trim());
+	const terms = query_terms(query);
 	const hits: { match: NoteMatch; score: number }[] = [];
 	for (const note of notes) {
 		if (!note.managed || note.trashed) continue;
 		const name = display_name(note);
-		const name_rank = rank(name, folded);
-		if (name_rank !== null) {
-			hits.push({ match: { path: note.path, name, alias: null }, score: name_rank });
-			continue;
-		}
-		let best: { alias: string; score: number } | null = null;
-		for (const alias of note.aliases) {
-			const alias_rank = rank(alias, folded);
-			if (alias_rank !== null && (best === null || alias_rank + 2 < best.score)) {
-				best = { alias, score: alias_rank + 2 };
-			}
-		}
-		if (best) hits.push({ match: { path: note.path, name, alias: best.alias }, score: best.score });
+		const found = score_note(name, note.aliases, terms);
+		if (found) hits.push({ match: { path: note.path, name, alias: found.alias }, score: found.score });
 	}
 	return hits
 		.sort((a, b) => a.score - b.score || a.match.name.localeCompare(b.match.name) || a.match.path.localeCompare(b.match.path))

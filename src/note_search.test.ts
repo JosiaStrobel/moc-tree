@@ -35,6 +35,35 @@ describe('search_notes', () => {
 		expect(hits.map((hit) => hit.name)).toEqual(['5', 'Ähnlichkeit', 'Brechung an Linsen']);
 	});
 
+	it('matches words in any order, also spread over title and aliases', () => {
+		expect(search_notes(NOTES, 'linsen brechung', 10).map((hit) => hit.path)).toEqual(['2.md']);
+		expect(search_notes(NOTES, 'optik linsen', 10).map((hit) => [hit.path, hit.alias])).toEqual([['1.md', 'Linsen']]);
+		expect(search_notes(NOTES, 'optik spiegel', 10)).toEqual([]);
+	});
+
+	it('keeps quoted phrases together', () => {
+		expect(search_notes(NOTES, '"brechung an"', 10).map((hit) => hit.path)).toEqual(['2.md']);
+		expect(search_notes(NOTES, '"an brechung"', 10)).toEqual([]);
+	});
+
+	it('ranks word starts before matches inside words', () => {
+		const notes = [note('a.md', 'Sammellinse'), note('b.md', 'Konvexe Linse'), note('c.md', 'Linse')];
+		expect(search_notes(notes, 'linse', 10).map((hit) => hit.path)).toEqual(['c.md', 'b.md', 'a.md']);
+	});
+
+	it('ranks a title match before an alias match before a spread match', () => {
+		const notes = [
+			note('a.md', 'Optik', ['Licht Linse']),
+			note('b.md', 'Licht', ['Linse']),
+			note('c.md', 'Linse und Licht'),
+		];
+		expect(search_notes(notes, 'licht linse', 10).map((hit) => [hit.path, hit.alias])).toEqual([
+			['c.md', null],
+			['a.md', 'Licht Linse'],
+			['b.md', 'Linse'],
+		]);
+	});
+
 	it('skips trashed notes', () => {
 		expect(search_notes([note('t.md', 'Optik alt', [], true, true)], 'optik', 10)).toEqual([]);
 	});

@@ -10,6 +10,7 @@ import {
 	type FolderNode,
 } from './folder_tree';
 import { t } from './i18n';
+import { query_terms } from './search_query';
 import { read_title } from './structure_frontmatter';
 import type { TreeClipboard } from './tree_clipboard';
 import type { TreeDrag } from './tree_drag';
@@ -40,7 +41,7 @@ export function collect_folder_trees(app: App, shown: readonly string[]): Folder
 
 /** Trees reduced to the search hits; unchanged without a query. */
 export function visible_folder_trees(trees: readonly FolderNode[], query: string): FolderNode[] {
-	if (query.trim() === '') return [...trees];
+	if (query_terms(query).length === 0) return [...trees];
 	return trees.map((tree) => filter_folder_tree(tree, query)).filter((tree): tree is FolderNode => tree !== null);
 }
 

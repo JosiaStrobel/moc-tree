@@ -1,33 +1,20 @@
-import {
-	debounce,
-	ItemView,
-	Keymap,
-	Notice,
-	Platform,
-	SearchComponent,
-	type TAbstractFile,
-	type TFile,
-	type WorkspaceLeaf,
-} from 'obsidian';
+import { debounce, ItemView, Notice, Platform, SearchComponent, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
 import { color_class } from './branch_color';
 import { check_structure } from './check_structure';
-import { run_shortcut, shortcut_state } from './command_shortcut';
-import { DoubleClickTracker } from './double_click';
 import { position_key } from './expand_state';
 import { ExpandStore } from './expand_store';
 import { t } from './i18n';
 import { type PluginSettings, TREE_SIZES } from './settings';
-import { child_entries, describe_note, type StructureIndex, type TreeEntry } from './structure_index';
+import { child_entries, describe_note, type StructureIndex } from './structure_index';
 import type { StructureStore } from './structure_store';
 import { TreeClipboard } from './tree_clipboard';
 import { TreeDrag } from './tree_drag';
-import { build_search_filter, find_positions, type SearchFilter } from './tree_find';
+import { TreeEntries } from './tree_entries';
+import { build_search_filter, find_positions } from './tree_find';
 import { subtree_keys } from './tree_keys';
 import { find_row, flash_row, mark_active_rows } from './tree_active';
 import { is_in_folders } from './scope';
-import { show_entry_menu } from './tree_menu';
 import { render_pending_bar } from './tree_pending_bar';
-import { add_note_half, create_row, MAX_INDENT_DEPTH } from './tree_row';
 import { render_orphans, render_trash, type SectionHost } from './tree_sections';
 import {
 	all_folder_keys,
@@ -38,7 +25,6 @@ import {
 	visible_folder_trees,
 } from './tree_folders';
 import { render_toolbar } from './tree_toolbar';
-import { show_trash_menu } from './trash_actions';
 
 export const STRUCTURE_VIEW_TYPE = 'moc-tree-structure';
 
@@ -64,9 +50,9 @@ export class StructureView extends ItemView {
 	private readonly expand: ExpandStore;
 	/** Drag and drop on desktop only; touch uses the context menu. */
 	private readonly drag: TreeDrag | null;
-	private readonly clicks = new DoubleClickTracker();
 	/** Entry picked with "Move" or "Also file in", put with "Put here" (touch-friendly moving). */
 	private readonly clipboard = new TreeClipboard(() => this.render());
+	private readonly entries: TreeEntries;
 	private pending_el: HTMLElement | null = null;
 	private search: SearchComponent | null = null;
 	private tree_el: HTMLElement | null = null;
@@ -83,6 +69,14 @@ export class StructureView extends ItemView {
 		this.expand = new ExpandStore(this.app);
 		this.drag = Platform.isMobile ? null : new TreeDrag(this.app, get_settings, () => this.store.get_index());
 		this.drag?.attach_keys(this);
+		this.entries = new TreeEntries({
+			app: this.app,
+			get_settings,
+			expand: this.expand,
+			drag: this.drag,
+			clipboard: this.clipboard,
+			rerender: () => this.render(),
+		});
 	}
 
 	getViewType(): string {
@@ -210,11 +204,11 @@ export class StructureView extends ItemView {
 			if (root === index.start) {
 				// The start MOC itself stays hidden; its children form the ordered top level.
 				for (const child of child_entries(index, root, new Set([root]))) {
-					const item = this.render_entry(tree_el, index, child, [root], filter);
+					const item = this.entries.render(tree_el, index, child, [root], filter);
 					if (child.kind === 'moc') mark_root(item, index, child.path);
 				}
 			} else {
-				mark_root(this.render_entry(tree_el, index, describe_note(index, root), [], filter), index, root);
+				mark_root(this.entries.render(tree_el, index, describe_note(index, root), [], filter), index, root);
 			}
 		}
 		const host = this.section_host(index);
@@ -236,113 +230,7 @@ export class StructureView extends ItemView {
 			clipboard: this.clipboard,
 			rerender: () => this.render(),
 			render_row: (el, path, filter, in_trash) =>
-				this.render_entry(el, index, describe_note(index, path), [], filter, in_trash),
+				this.entries.render(el, index, describe_note(index, path), [], filter, in_trash),
 		};
-	}
-
-	/** One row with icon, name, markers and child count; expanded folders render their children. */
-	private render_entry(
-		parent_el: HTMLElement,
-		index: StructureIndex,
-		entry: TreeEntry,
-		ancestors: readonly string[],
-		filter: SearchFilter | null,
-		in_trash = false,
-	): HTMLElement | null {
-		const path = entry.path;
-		if (filter && (path === null || !(filter.matches.has(path) || filter.ancestors.has(path)))) return null;
-		const item = parent_el.createDiv({ cls: 'tree-item' });
-		const parent = ancestors[ancestors.length - 1] ?? null;
-		const key = path === null ? null : position_key(ancestors, path);
-		const expandable = entry.kind === 'moc' && key !== null;
-		const is_open = expandable && (this.expand.has(key) || (path !== null && (filter?.ancestors.has(path) ?? false)));
-		const chain = path === null ? ancestors : [...ancestors, path];
-		// Below the hidden start MOC, rows are indented as if it were not there.
-		const depth = ancestors.length - (index.start !== null && ancestors[0] === index.start ? 1 : 0);
-		const children = entry.kind === 'moc' && path !== null ? child_entries(index, path, new Set(chain), in_trash) : [];
-		const row = create_row(item, index, entry, {
-			key,
-			depth,
-			parent,
-			is_open,
-			is_match: path !== null && (filter?.matches.has(path) ?? false),
-			child_count: children.length,
-			shortcut: entry.command === null ? null : shortcut_state(this.app, entry.command),
-		});
-		if (expandable && path !== null && index.notes.get(path)?.has_body) {
-			add_note_half(row, t('view.open_folder_note'), (event) => this.open_entry(entry, event));
-		}
-		if (!in_trash) this.drag?.attach_row(row, entry, parent, is_open ? (children[0]?.path ?? null) : null);
-		const pending = this.clipboard.pending;
-		if (!in_trash && pending?.path === path && pending.from === parent) row.addClass('moc-tree-picked');
-		row.addEventListener('click', (event) => {
-			if (expandable) this.click_folder(index, ancestors, key, entry, event);
-			else if (entry.command !== null && !in_trash && !Keymap.isModEvent(event)) {
-				run_shortcut(this.app, entry.command, () => this.open_entry(entry, event));
-			} else this.open_entry(entry, event);
-		});
-		row.addEventListener('contextmenu', (event) => {
-			event.preventDefault();
-			if (in_trash) {
-				show_trash_menu(this.app, this.get_settings(), index, entry, event);
-				return;
-			}
-			const toggle =
-				expandable && path !== null
-					? (expand: boolean) => this.toggle_subtree(subtree_keys(index, ancestors, path), expand)
-					: null;
-			show_entry_menu(this.app, this.get_settings(), index, this.clipboard, entry, parent, event, toggle);
-		});
-
-		if (is_open && path !== null) {
-			const children_el = item.createDiv({ cls: 'tree-item-children' });
-			// The whole open folder (header row and children) forms one surface, shaded by level.
-			item.addClass('moc-tree-block');
-			item.dataset.level = String(Math.min(depth + 1, MAX_INDENT_DEPTH));
-			for (const child of children) this.render_entry(children_el, index, child, chain, filter, in_trash);
-		}
-		return item;
-	}
-
-	/**
-	 * Click on a folder: toggle it; Shift toggles the whole subtree; a double click (or modifier
-	 * click) opens the folder note. The second click of a double click undoes the first toggle.
-	 */
-	private click_folder(
-		index: StructureIndex,
-		ancestors: readonly string[],
-		key: string,
-		entry: TreeEntry,
-		event: MouseEvent,
-	): void {
-		if (event.shiftKey && entry.path !== null) {
-			event.preventDefault();
-			this.toggle_subtree(subtree_keys(index, ancestors, entry.path), !this.expand.has(key));
-			return;
-		}
-		if (Keymap.isModEvent(event)) {
-			this.open_entry(entry, event);
-			return;
-		}
-		const is_double = this.clicks.click(key, event.timeStamp);
-		this.expand.toggle(key);
-		this.render();
-		if (is_double) this.open_entry(entry, event);
-	}
-
-	/** Expand or collapse a set of tree positions at once. */
-	private toggle_subtree(keys: readonly string[], expand: boolean): void {
-		this.expand.set(keys, expand);
-		this.render();
-	}
-
-	/** Open the note of a row; modifier click opens a new tab. */
-	private open_entry(entry: TreeEntry, event: MouseEvent): void {
-		const file: TFile | null = entry.path === null ? null : this.app.vault.getFileByPath(entry.path);
-		if (!file) {
-			new Notice(t('view.marker.dead'));
-			return;
-		}
-		void this.app.workspace.getLeaf(Keymap.isModEvent(event)).openFile(file);
 	}
 }

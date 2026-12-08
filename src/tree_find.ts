@@ -1,5 +1,6 @@
 /** Locate notes in the tree and compute what a search shows (no Obsidian dependency). */
 import { search_notes } from './note_search';
+import { query_terms } from './search_query';
 import { is_trashed, type StructureIndex } from './structure_index';
 
 /** Upper bound of positions returned for one note. */
@@ -50,7 +51,7 @@ export interface SearchFilter {
 
 /** Search filter for a query; null for an empty query. */
 export function build_search_filter(index: StructureIndex, query: string, max_hits: number): SearchFilter | null {
-	if (query.trim() === '') return null;
+	if (query_terms(query).length === 0) return null;
 	const matches = new Set(search_notes(index.notes.values(), query, max_hits).map((hit) => hit.path));
 	return { matches, ancestors: match_ancestors(index, matches) };
 }

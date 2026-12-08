@@ -30,13 +30,13 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. README mit Nutzeranleitung, danach Version 0.2.0
+3. Suche erweitern (Konzept Punkt 9): 9b ähnliche Treffer, dann 9c–9d
+4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
+5. README mit Nutzeranleitung, danach Version 0.2.0
 
 ## Offene Punkte und Ideen
 
 - [ ] Strukturdatei im echten Vault prüfen: `structure.md` nur mit Ordnern (erwartet ca. 10 KB), danach im Skill `josias-notes` wieder „klein genug zum ganz Lesen“ eintragen
-- [ ] `structure_view.ts` aufteilen (jetzt 348 Zeilen, Grenze ca. 300)
 - [ ] Neuere Funktionen (Bereich „Ordner“, KI-Ordner, „Hier ablegen“ oben, geteilte Ordnerzeile) in Obsidian und auf dem Tablet prüfen
 - [ ] Alten Pfad `.moc-tree/structure.md` im echten Vault von Hand löschen (wird nicht mehr geschrieben, bleibt aber liegen)
 - Geplante Funktionen für später: `docs/concept.md`, Abschnitt „Später“
@@ -53,6 +53,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - Ältere Testnotizen mit Strich oder Buchstaben-Suffix im Dateinamen bleiben gültig; der Dateiname ist für die Struktur egal
 
 ## Notizen zur letzten Sitzung
+
+- 2026-12-08: Suche erweitern im Konzept abgestimmt (Punkt 9). `structure_view.ts` aufgeteilt: Zeilen (Rendern, Klicks, Öffnen) in `src/tree_entries.ts` (`TreeEntries`), View jetzt 236 Zeilen. 9a umgesetzt: `src/search_query.ts` (`fold`, `query_terms` aus journal-prayer, `term_rank`/`text_rank`, Tests), `note_search.ts` mit Wörtern in beliebiger Reihenfolge, Wortgruppen in Anführungszeichen, auch verteilt auf Titel und Aliasse; gilt für Baum, Bereich „Ordner“ und `@@`. In Obsidian getestet.
 
 - 2026-12-07 (2): Verknüpfungen umgesetzt (8a–8d): `src/note_command.ts` (lesen, Titelvorschlag, Tests), `src/command_shortcut.ts` (interne API mit Rückfall, Symbol per `getIcon()`-Kandidaten, Ausführen mit Rückfall auf Öffnen), `src/new_shortcut.ts` (Befehlsauswahl → Dialog „Neue Notiz“). Klick führt aus, Strg-Klick und „Notiz öffnen“ (oben im Kontextmenü) öffnen die Notiz; im Papierkorb öffnet Klick die Notiz. Fehlender Befehl: Zeile gedämpft, Tooltip. Befehl `new-shortcut`, „Neue Verknüpfung hier“ an Ordnern, Zeile zu `moc-command` in `structure.md`. In Obsidian getestet (Testdaten: Ordner „Verknüpfungen-Test“, `Zettel/2026120713200000.md`). `structure_view.ts` jetzt 348 Zeilen.
 

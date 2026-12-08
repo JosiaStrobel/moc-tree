@@ -1,5 +1,5 @@
 /** Read-only tree of real vault folders for the "Folders" section (no Obsidian dependency). */
-import { fold } from './note_search';
+import { matches_all, query_terms } from './search_query';
 
 /** A file inside a shown folder, with its display name. */
 export interface FolderFile {
@@ -66,16 +66,16 @@ export function build_folder_tree(root: string, files: readonly FolderFile[]): F
 	return tree;
 }
 
-/** Copy of the tree with only files whose name contains the query (accent-tolerant); null if none match. */
+/** Copy of the tree with only files whose name contains every search term (see `search_query.ts`); null if none match. */
 export function filter_folder_tree(node: FolderNode, query: string): FolderNode | null {
-	const folded = fold(query.trim());
+	const terms = query_terms(query);
 	const visit = (folder: FolderNode): FolderNode | null => {
 		const children: (FolderNode | FileNode)[] = [];
 		for (const child of folder.children) {
 			if (child.kind === 'folder') {
 				const kept = visit(child);
 				if (kept) children.push(kept);
-			} else if (fold(child.name).includes(folded)) {
+			} else if (matches_all(child.name, terms)) {
 				children.push(child);
 			}
 		}
