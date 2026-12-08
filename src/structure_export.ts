@@ -186,10 +186,11 @@ function render_notes(index: StructureIndex, ctx: ExportContext): string {
 		const parents = (index.parents.get(note.path) ?? [])
 			.map((p) => index.notes.get(p)?.basename ?? p)
 			.sort(compare_text);
-		const flags = [note.children ? 'folder' : '', note.trashed ? 'trash' : '', note.managed ? '' : 'outside']
+		const place = note.managed ? '' : note.attachment ? 'file' : 'outside';
+		const flags = [note.children ? 'folder' : '', note.trashed ? 'trash' : '', place]
 			.filter((flag) => flag !== '')
 			.join(', ');
-		const title = note.title ?? '(no title)';
+		const title = note.title ?? (note.attachment ? note.basename : '(no title)');
 		const aliases = note.aliases.filter((alias) => alias !== note.title);
 		const path = in_inbox(note.path, note.basename, ctx.inbox) ? '' : note.path;
 		const row = [note.basename, flags ? `${title} [${flags}]` : title, aliases.join(', '), parents.join(', '), path];

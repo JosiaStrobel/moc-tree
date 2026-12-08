@@ -1,5 +1,5 @@
 /** Rows of the MOC tree: rendering, clicks and context menus of single entries. */
-import { type App, Keymap, Notice, type TFile } from 'obsidian';
+import { type App, Keymap, type Menu, Notice, type TFile } from 'obsidian';
 import { run_shortcut, shortcut_state } from './command_shortcut';
 import { DoubleClickTracker } from './double_click';
 import { position_key } from './expand_state';
@@ -33,6 +33,8 @@ export interface EntryHost {
 	text_doc: (path: string) => TextDoc | undefined;
 	/** Real folders below embeds, read once per render. */
 	embeds: () => EmbedView;
+	/** File actions for the menus of files inside embeds. */
+	file_actions: (menu: Menu, file: TFile) => void;
 }
 
 /** Renders tree entries recursively and handles their clicks. */

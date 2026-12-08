@@ -11,6 +11,7 @@ import { convert_to_folder, convert_to_note, file_at } from './structure_actions
 import { display_name, type StructureIndex, type TreeEntry } from './structure_index';
 import { add_trash_item } from './trash_actions';
 import { add_embed_here_item } from './tree_embeds';
+import { add_file_actions } from './file_actions';
 import type { TreeClipboard } from './tree_clipboard';
 import {
 	add_file_at_top_item,
@@ -65,19 +66,21 @@ function add_more_items(
 	file: TFile,
 	parent_path: string | null,
 	toggle_subtree: ((expand: boolean) => void) | null,
-	is_shortcut: boolean,
+	/** Which open items to show: shortcuts and embeds have "Open note" at the top, files an "Open" submenu. */
+	open_items: 'all' | 'new_tab' | 'none',
 	order: readonly string[] | null,
 	reopen: ((order: string[]) => void) | null,
 ): void {
-	// Shortcuts show "Open note" at the top instead.
-	if (!is_shortcut) add_open_item(menu, app, file, t('menu.open'));
-	menu.addItem((item) =>
-		item
-			.setTitle(t('menu.open_new_tab'))
-			.setIcon('file-plus-2')
-			.onClick(() => void app.workspace.getLeaf('tab').openFile(file)),
-	);
-	menu.addSeparator();
+	if (open_items === 'all') add_open_item(menu, app, file, t('menu.open'));
+	if (open_items !== 'none') {
+		menu.addItem((item) =>
+			item
+				.setTitle(t('menu.open_new_tab'))
+				.setIcon('file-plus-2')
+				.onClick(() => void app.workspace.getLeaf('tab').openFile(file)),
+		);
+		menu.addSeparator();
+	}
 	add_reorder_items(menu, app, settings.structureKey, index, file.path, parent_path, order, reopen);
 	if (toggle_subtree) {
 		menu.addSeparator();
@@ -166,9 +169,11 @@ export function show_entry_menu(
 		}
 		menu.addSeparator();
 	}
-	add_change_title_item(menu, app, file);
+	// Files other than notes (PDF, image …) have no frontmatter: no title, no folder, no trash tag.
+	const is_attachment = index.notes.get(file.path)?.attachment === true;
+	if (!is_attachment) add_change_title_item(menu, app, file);
 	// Embeds stay plain notes: a structure list would hide the embedded folder.
-	if (entry.kind !== 'embed') {
+	if (entry.kind !== 'embed' && !is_attachment) {
 		menu.addItem((item) =>
 			is_folder
 				? item
@@ -183,15 +188,16 @@ export function show_entry_menu(
 	}
 	add_unfile_item(menu, app, settings.structureKey, index, file.path, parent_path);
 	add_file_at_top_item(menu, app, settings.structureKey, index, file.path, parent_path);
-	add_trash_item(menu, app, settings, file);
+	if (!is_attachment) add_trash_item(menu, app, settings, file);
 	menu.addSeparator();
+	const open_items = is_attachment ? 'none' : opens_elsewhere ? 'new_tab' : 'all';
 	if (show_more) {
 		// On mobile the menu stays open after "Move up"/"Move down", so an entry moves several steps quickly.
 		const reopen = Platform.isMobile
 			? (next: string[]) =>
 					show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, true, next)
 			: null;
-		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, opens_elsewhere, order, reopen);
+		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, open_items, order, reopen);
 	} else {
 		menu.addItem((item) =>
 			item
@@ -200,5 +206,6 @@ export function show_entry_menu(
 				.onClick(() => show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, true)),
 		);
 	}
+	if (is_attachment) add_file_actions(menu, app, file, settings.structureKey, index);
 	menu.showAtMouseEvent(event);
 }

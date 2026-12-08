@@ -57,9 +57,9 @@ export interface SearchFilter {
 	ancestors: ReadonlySet<string>;
 }
 
-/** Paths whose text the text search reads: every note of the index that is not in the trash. */
+/** Paths whose text the text search reads: every note of the index that is not in the trash (no attachments). */
 export function text_search_paths(index: StructureIndex): string[] {
-	return [...index.notes.keys()].filter((path) => !is_trashed(index, path));
+	return [...index.notes.values()].flatMap((note) => (note.attachment || note.trashed ? [] : [note.path]));
 }
 
 /**

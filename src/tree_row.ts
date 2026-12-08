@@ -1,4 +1,5 @@
 import { setIcon, setTooltip } from 'obsidian';
+import { attachment_icon } from './attachment_icon';
 import type { ShortcutState } from './command_shortcut';
 import { t } from './i18n';
 import type { StructureIndex, TreeEntry } from './structure_index';
@@ -63,7 +64,8 @@ export function create_row(item_el: HTMLElement, index: StructureIndex, entry: T
 		row.dataset.key = state.key;
 	}
 	const shortcut = state.shortcut ?? null;
-	const icon = shortcut?.icon ?? ROW_ICONS[entry.kind](state.is_open);
+	const attachment = entry.path !== null && index.notes.get(entry.path)?.attachment === true;
+	const icon = shortcut?.icon ?? (attachment && entry.path !== null ? attachment_icon(entry.path) : ROW_ICONS[entry.kind](state.is_open));
 	if (shortcut) {
 		row.addClass('moc-tree-shortcut');
 		if (shortcut.missing) {

@@ -6,7 +6,7 @@ export interface FolderFile {
 	path: string;
 	/** Notes: title, or the file name as fallback; other files: file name with extension. */
 	name: string;
-	/** True for Markdown notes; only they can be filed into a MOC. */
+	/** True for Markdown notes (named by their title). */
 	is_note: boolean;
 }
 

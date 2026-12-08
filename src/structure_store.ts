@@ -11,8 +11,15 @@ import { build_structure_index, type ChildLink, type NoteInput, type StructureIn
 /** Delay before rebuilding after file events, in ms. */
 const REBUILD_DELAY_MS = 300;
 
+/** Index input for a non-Markdown file filed in a structure list: named by its file name. */
+function read_attachment(file: TFile): NoteInput {
+	const empty = { title: null, aliases: [], managed: false, children: null, trashed: false, has_body: false };
+	return { path: file.path, basename: file.name, ...empty, attachment: true };
+}
+
 /** Read one file's metadata into an index input. */
 function read_note(app: App, file: TFile, managed: boolean, settings: PluginSettings): NoteInput {
+	if (file.extension !== 'md') return read_attachment(file);
 	const key = settings.structureKey;
 	const cache = app.metadataCache.getFileCache(file);
 	const frontmatter = cache?.frontmatter;

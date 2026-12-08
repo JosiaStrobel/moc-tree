@@ -30,6 +30,8 @@ export interface NoteInput {
 	command?: string | null;
 	/** Value of `moc-folder`; only used on normal notes (embedded folders). */
 	folder?: string | null;
+	/** True for a non-Markdown file (PDF, image …) filed in a structure list; `basename` has the extension. */
+	attachment?: boolean;
 }
 
 /** Lookup tables built once per metadata change. */
@@ -235,8 +237,9 @@ export function describe_note(index: StructureIndex, path: string, link = path):
 		link,
 		path,
 		name: note ? display_name(note) : link,
-		outside: !note?.managed,
-		missing_title: note !== undefined && note.title === null,
+		// Files other than notes have no title and are never managed, so neither is worth a marker.
+		outside: !note?.managed && !note?.attachment,
+		missing_title: note !== undefined && note.title === null && !note.attachment,
 		parent_count: index.parents.get(path)?.length ?? 0,
 		command: is_folder || folder !== null ? null : (note?.command ?? null),
 		folder,

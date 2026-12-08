@@ -248,3 +248,23 @@ describe('embedded folders', () => {
 		]);
 	});
 });
+
+describe('attachments', () => {
+	it('shows files other than notes without title or outside marker', () => {
+		const pdf: NoteInput = {
+			path: 'media/Plan.pdf',
+			basename: 'Plan.pdf',
+			title: null,
+			aliases: [],
+			managed: false,
+			children: null,
+			trashed: false,
+			has_body: false,
+			attachment: true,
+		};
+		const index = build_structure_index([note('p.md', 'P', ['media/Plan.pdf']), pdf]);
+		const [entry] = child_entries(index, 'p.md', new Set(['p.md']));
+		expect(entry).toMatchObject({ kind: 'note', name: 'Plan.pdf', outside: false, missing_title: false });
+		expect(index.orphans).toEqual([]);
+	});
+});

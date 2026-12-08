@@ -1,4 +1,5 @@
-import { debounce, ItemView, type Menu, Notice, Platform, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
+import { debounce, ItemView, type Menu, Notice, Platform, type TAbstractFile, type TFile, type WorkspaceLeaf } from 'obsidian';
+import { add_file_actions } from './file_actions';
 import { color_class } from './branch_color';
 import { check_structure } from './check_structure';
 import { position_key } from './expand_state';
@@ -93,6 +94,7 @@ export class StructureView extends ItemView {
 			rerender: () => this.render(),
 			text_doc: (path) => this.text_index.get(path),
 			embeds: () => this.embed_view,
+			file_actions: (menu, file) => this.file_actions(menu, file),
 		});
 	}
 
@@ -164,6 +166,11 @@ export class StructureView extends ItemView {
 		this.register(() => redraw.cancel());
 		this.render();
 		await Promise.resolve();
+	}
+
+	/** File actions for a file's context menu in the sidebar. */
+	private file_actions(menu: Menu, file: TFile): void {
+		add_file_actions(menu, this.app, file, this.get_settings().structureKey, this.store.get_index());
 	}
 
 	/** Collapse every folder in the tree. */
@@ -262,6 +269,7 @@ export class StructureView extends ItemView {
 			...host,
 			shown: this.get_settings().shownFolders,
 			update_shown: this.update_shown_folders,
+			file_actions: (menu: Menu, file: TFile) => this.file_actions(menu, file),
 			add_root_items: (menu: Menu, folder: string) =>
 				add_embed_in_structure_item(menu, this.app, this.get_settings(), this.clipboard, folder),
 		};

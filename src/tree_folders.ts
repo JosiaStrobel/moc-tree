@@ -1,4 +1,4 @@
-import { type App, Keymap, Menu, type PaneType, setIcon, setTooltip } from 'obsidian';
+import { type App, Keymap, Menu, type PaneType, setIcon, setTooltip, type TFile } from 'obsidian';
 import type { ExpandStore } from './expand_store';
 import { FolderSuggestModal } from './folder_suggest_modal';
 import {
@@ -83,6 +83,8 @@ export interface FolderRowHost {
 	/** "Also file in" picks a note here; "Put here" on a folder files it. */
 	clipboard: TreeClipboard;
 	rerender: () => void;
+	/** File actions (default app, rename, delete, other plugins' items) for a file's menu. */
+	file_actions: (menu: Menu, file: TFile) => void;
 }
 
 /** What the folders section needs from the sidebar. */
@@ -220,13 +222,14 @@ function render_folder(parent_el: HTMLElement, rows: FolderRows, node: FolderNod
 }
 
 /**
- * One file row: click opens it, modifier click or the menu opens a new tab. Notes can be dragged
- * onto a folder or picked with "Also file in" to file them in a MOC; the note itself stays untouched.
+ * One file row: click opens it, modifier click or the menu opens a new tab. Every file (also PDFs,
+ * images …) can be dragged onto a folder or picked with "Also file in" to file it in a MOC; the
+ * file itself stays untouched.
  */
 function render_file(parent_el: HTMLElement, rows: FolderRows, node: FileNode, depth: number): void {
 	const host = rows.host;
 	const row = create_folder_row(parent_el.createDiv({ cls: 'tree-item' }), node, depth, false, rows.prefix + node.path);
-	if (node.is_note) host.drag?.attach_source(row, node.path, null);
+	host.drag?.attach_source(row, node.path, null);
 	const pending = host.clipboard.pending;
 	if (pending?.path === node.path && pending.name !== undefined) row.addClass('moc-tree-picked');
 	const open = (new_tab: PaneType | boolean) => {
@@ -237,9 +240,10 @@ function render_file(parent_el: HTMLElement, rows: FolderRows, node: FileNode, d
 	row.addEventListener('contextmenu', (event) => {
 		event.preventDefault();
 		const menu = new Menu();
-		menu.addItem((entry) => entry.setTitle(t('menu.open')).setIcon('file').onClick(() => open(false)));
-		menu.addItem((entry) => entry.setTitle(t('menu.open_new_tab')).setIcon('file-plus').onClick(() => open(true)));
-		if (node.is_note) add_file_in_item(menu, host, node);
+		add_file_in_item(menu, host, node);
+		// "Open", "Open in new tab" … come with the file actions.
+		const file = host.app.vault.getFileByPath(node.path);
+		if (file) host.file_actions(menu, file);
 		menu.showAtMouseEvent(event);
 	});
 }

@@ -30,7 +30,7 @@ async function restore(app: App, settings: PluginSettings, file: TFile): Promise
  * Delete a note: optionally move its children to `target` first, then remove its links from all
  * folders and trash the file the way Obsidian is configured to.
  */
-async function delete_note(app: App, key: string, index: StructureIndex, file: TFile, target: TFile | null): Promise<void> {
+export async function delete_note(app: App, key: string, index: StructureIndex, file: TFile, target: TFile | null): Promise<void> {
 	try {
 		if (target && !(await append_links(app, key, target, index.children.get(file.path) ?? []))) return;
 		for (const parent of index.parents.get(file.path) ?? []) {
