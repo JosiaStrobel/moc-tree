@@ -26,15 +26,14 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] Farbakzent für Zweige (7a–7c, `moc-color`; in Obsidian getestet)
 - [x] Verknüpfungen zu Ansichten (8a–8d, `moc-command`; in Obsidian getestet)
 - [x] Suche erweitert (9a–9d: Wörter und Wortgruppen, ähnliche Treffer, Suche im Notiztext mit Fundstelle; in Obsidian getestet)
-- [x] Eingebettete Ordner (10a–10d, `moc-folder`; 10a–10c in Obsidian getestet, 10d noch nicht)
+- [x] Eingebettete Ordner (10a–10d, `moc-folder`; in Obsidian getestet)
 
 ## Nächste Schritte
 
-1. 10d testen: echten Ordner umbenennen bzw. verschieben, `moc-folder` der Platzhalter folgt
-2. Farbakzent auf dem Tablet prüfen
-3. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-5. README mit Nutzeranleitung, danach Version 0.2.0
+1. Farbakzent auf dem Tablet prüfen
+2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
+3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
+4. README mit Nutzeranleitung, danach Version 0.2.0
 
 ## Offene Punkte und Ideen
 
@@ -56,7 +55,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
-- 2026-12-08 (4): Eingebettete Ordner im Konzept abgestimmt (Punkt 10) und 10a–10c umgesetzt: `src/note_folder.ts` (`moc-folder` lesen, `can_embed`; Tests), Art `embed` im Index, `src/tree_embeds.ts` (Ordnerbäume, Suchtreffer, „Reveal“, Anlegen), Zeilen des Bereichs „Ordner“ in `tree_folders.ts` wiederverwendbar (`FolderRows` mit Schlüssel-Präfix), `with_embed_hits` in `tree_find.ts` (Test), `build_note_content` nimmt beliebige Eigenschaften. Testdaten: Ordner „Einbettungen-Test“ (`Zettel/2026120821000000.md`). 10a–10c in Obsidian getestet. 10d: `src/embed_rename.ts` (Ordner-Umbenennung zieht `moc-folder` zeilenweise nach, `renamed_folder` mit Tests), Zeile zu `moc-folder` in `structure.md`; noch nicht in Obsidian getestet.
+- 2026-12-08 (4): Eingebettete Ordner im Konzept abgestimmt (Punkt 10) und 10a–10c umgesetzt: `src/note_folder.ts` (`moc-folder` lesen, `can_embed`; Tests), Art `embed` im Index, `src/tree_embeds.ts` (Ordnerbäume, Suchtreffer, „Reveal“, Anlegen), Zeilen des Bereichs „Ordner“ in `tree_folders.ts` wiederverwendbar (`FolderRows` mit Schlüssel-Präfix), `with_embed_hits` in `tree_find.ts` (Test), `build_note_content` nimmt beliebige Eigenschaften. Testdaten: Ordner „Einbettungen-Test“ (`Zettel/2026120821000000.md`). 10a–10c in Obsidian getestet. 10d: `src/embed_rename.ts` (Ordner-Umbenennung zieht `moc-folder` zeilenweise nach, `renamed_folder` mit Tests), Zeile zu `moc-folder` in `structure.md`; in Obsidian getestet.
 
 - 2026-12-08 (3): Mobil bleibt das Kontextmenü nach „Move up“/„Move down“ offen (neu geöffnet mit lokal berechneter Reihenfolge, Verschiebungen laufen nacheinander). Auf dem Tablet getestet. Neu: „Darunter ablegen“ an jedem Eintrag in einem Ordner (`put_request` mit `below`, Tests; Konzept 6a). In Obsidian getestet.
 
