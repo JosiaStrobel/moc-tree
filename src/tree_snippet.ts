@@ -1,6 +1,7 @@
 /**
  * Field under a tree row showing where the search terms occur in the note text. Opens on mouse
- * hover, or pinned by tapping the text marker (touch and pen have no hover); one at a time.
+ * hover and stays while the mouse is on the row or the field (to read or select it), or pinned by
+ * tapping the text marker (touch and pen have no hover); one at a time.
  */
 import type { TextSnippet } from './text_search';
 
@@ -35,12 +36,21 @@ export class TreeSnippet {
 		el.appendText(snippet.text.slice(at));
 		if (snippet.cut_end) el.appendText(' …');
 		row.insertAdjacentElement('afterend', el);
+		el.addEventListener('pointerleave', (event) => {
+			if (event.pointerType === 'mouse') this.hover_end(row, event.relatedTarget);
+		});
 		this.open = { row, el, pinned };
 	}
 
-	/** Close the field unless it was pinned by a tap. */
-	hover_end(row: HTMLElement): void {
-		if (this.open?.row === row && !this.open.pinned) this.close();
+	/**
+	 * The mouse left the row or the field: close unless pinned or the mouse moved on to the
+	 * other of the two (`next` is the element it entered).
+	 */
+	hover_end(row: HTMLElement, next: EventTarget | null): void {
+		const open = this.open;
+		if (open?.row !== row || open.pinned) return;
+		if (next instanceof Node && (open.el.contains(next) || row.contains(next))) return;
+		this.close();
 	}
 
 	/** Pin the field of the row, or close it if already pinned. */

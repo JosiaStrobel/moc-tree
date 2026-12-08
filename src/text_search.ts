@@ -1,11 +1,12 @@
 /**
  * Search in note text (no Obsidian dependency): same syntax as the title search, exact matches
  * only. A note is a text hit if every term occurs in its title, aliases or text and at least one
- * only in the text; snippets show where.
+ * only in the text; snippets show where. Punctuation counts as a word gap (as in bible-annotating),
+ * so `"herr mein gott"` finds "Herr, mein Gott".
  */
-import { fold, fold_indexed } from './search_query';
+import { fold, fold_indexed, type FoldedText } from './search_query';
 
-/** Text of one note prepared for searching: body on one line and its folded copy. */
+/** Text of one note prepared for searching: body on one line and its word-folded copy. */
 export interface TextDoc {
 	path: string;
 	text: string;
@@ -24,6 +25,46 @@ export interface TextSnippet {
 const BEFORE_CHARS = 40;
 const SNIPPET_CHARS = 160;
 
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+const NON_WORDS = /[^\p{L}\p{N}]+/gu;
+
+/**
+ * Fold a text and turn every run of characters other than letters and digits into one space,
+ * keeping the map back to the original positions.
+ */
+export function word_fold(text: string): FoldedText {
+	const source = fold_indexed(text);
+	let folded = '';
+	const start: number[] = [];
+	const end: number[] = [];
+	let gap = false;
+	for (let k = 0; k < source.folded.length; k++) {
+		const ch = source.folded[k]!;
+		if (WORD_CHAR.test(ch)) {
+			if (gap && folded !== '') {
+				folded += ' ';
+				start.push(source.start[k]!);
+				end.push(source.start[k]!);
+			}
+			gap = false;
+			folded += ch;
+			start.push(source.start[k]!);
+			end.push(source.end[k]!);
+		} else gap = true;
+	}
+	return { folded, start, end };
+}
+
+/** A folded text or search term with punctuation as single spaces, for comparing with `word_fold`. */
+export function word_term(folded: string): string {
+	return folded.replace(NON_WORDS, ' ').trim();
+}
+
+/** Search terms for the text search; terms of punctuation only are dropped. */
+function word_terms(terms: readonly string[]): string[] {
+	return [...new Set(terms.map(word_term).filter((term) => term !== ''))];
+}
+
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 /** Note text without the frontmatter block. */
@@ -34,7 +75,7 @@ export function strip_frontmatter(raw: string): string {
 /** Prepare a note for searching: no frontmatter, whitespace as single spaces (phrases span lines). */
 export function text_doc(path: string, raw: string): TextDoc {
 	const text = strip_frontmatter(raw).replace(/\s+/g, ' ').trim();
-	return { path, text, folded: fold(text) };
+	return { path, text, folded: word_term(fold(text)) };
 }
 
 /**
@@ -43,11 +84,12 @@ export function text_doc(path: string, raw: string): TextDoc {
  */
 export function search_texts(
 	docs: Iterable<TextDoc>,
-	terms: readonly string[],
+	query_terms: readonly string[],
 	names: (path: string) => readonly string[],
 	skip: ReadonlySet<string>,
 	limit: number,
 ): string[] {
+	const terms = word_terms(query_terms);
 	if (terms.length === 0) return [];
 	const hits: string[] = [];
 	for (const doc of docs) {
@@ -56,7 +98,7 @@ export function search_texts(
 		const in_text = terms.filter((term) => doc.folded.includes(term));
 		if (in_text.length === 0) continue;
 		if (in_text.length < terms.length) {
-			const folded_names = names(doc.path);
+			const folded_names = names(doc.path).map(word_term);
 			const rest = terms.filter((term) => !in_text.includes(term));
 			if (!rest.every((term) => folded_names.some((name) => name.includes(term)))) continue;
 		}
@@ -66,8 +108,9 @@ export function search_texts(
 }
 
 /** Snippet of a prepared text around the earliest term, or null if none occurs. */
-export function text_snippet(text: string, terms: readonly string[]): TextSnippet | null {
-	const { folded, start, end } = fold_indexed(text);
+export function text_snippet(text: string, query_terms: readonly string[]): TextSnippet | null {
+	const terms = word_terms(query_terms);
+	const { folded, start, end } = word_fold(text);
 	const ranges: [number, number][] = [];
 	for (const term of terms) {
 		for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + term.length)) {

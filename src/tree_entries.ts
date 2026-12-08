@@ -84,7 +84,7 @@ export class TreeEntries {
 				if (event.pointerType === 'mouse') this.snippet.show(row, snippet(), false);
 			});
 			row.addEventListener('pointerleave', (event) => {
-				if (event.pointerType === 'mouse') this.snippet.hover_end(row);
+				if (event.pointerType === 'mouse') this.snippet.hover_end(row, event.relatedTarget);
 			});
 		}
 		if (expandable && path !== null && index.notes.get(path)?.has_body) {
