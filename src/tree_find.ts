@@ -94,3 +94,10 @@ export function build_search_filter(
 export function is_hit(filter: SearchFilter, path: string): boolean {
 	return filter.matches.has(path) || filter.text.has(path) || filter.similar.has(path);
 }
+
+/** Filter extended by embeds with search hits inside: they open, and so do the folders above them. */
+export function with_embed_hits(index: StructureIndex, filter: SearchFilter, embeds: Iterable<string>): SearchFilter {
+	const paths = new Set(embeds);
+	if (paths.size === 0) return filter;
+	return { ...filter, ancestors: new Set([...filter.ancestors, ...paths, ...match_ancestors(index, paths)]) };
+}

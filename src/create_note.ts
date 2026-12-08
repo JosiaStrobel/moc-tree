@@ -2,7 +2,7 @@ import { type App, normalizePath, Notice, TFile, TFolder } from 'obsidian';
 import { t } from './i18n';
 import { NewNoteModal, type NewNoteInput } from './new_note_modal';
 import { add_child } from './structure_actions';
-import { build_note_content, default_file_name, unique_name } from './note_naming';
+import { build_note_content, default_file_name, type NoteProperty, unique_name } from './note_naming';
 import type { PluginSettings } from './settings';
 
 /** Create missing folders along a path. */
@@ -23,8 +23,8 @@ export async function create_note_file(
 	settings: PluginSettings,
 	is_folder: boolean,
 	input: NewNoteInput,
-	/** Command id for a shortcut note (`moc-command`). */
-	command: string | null = null,
+	/** Extra properties, e.g. `moc-command` of a shortcut note. */
+	props: readonly NoteProperty[] = [],
 ): Promise<TFile> {
 	const folder = normalizePath(settings.newNoteFolder);
 	await ensure_folder(app, settings.newNoteFolder);
@@ -32,7 +32,7 @@ export async function create_note_file(
 	const is_taken = (name: string): boolean => app.vault.getAbstractFileByPath(path_for(name)) !== null;
 	const base = input.file_name ?? default_file_name(settings.fileNaming, input.title, new Date());
 	const name = unique_name(base, is_taken);
-	const content = build_note_content(input.title, is_folder ? settings.structureKey : null, input.synonyms, command);
+	const content = build_note_content(input.title, is_folder ? settings.structureKey : null, input.synonyms, props);
 	return await app.vault.create(path_for(name), content);
 }
 
@@ -69,10 +69,10 @@ export async function create_and_open(
 	is_folder: boolean,
 	input: NewNoteInput,
 	parent: TFile | null,
-	command: string | null = null,
+	props: readonly NoteProperty[] = [],
 ): Promise<void> {
 	try {
-		const file = await create_note_file(app, settings, is_folder, input, command);
+		const file = await create_note_file(app, settings, is_folder, input, props);
 		await app.workspace.getLeaf(false).openFile(file);
 		if (parent) await add_child(app, settings.structureKey, parent, file);
 	} catch (error) {

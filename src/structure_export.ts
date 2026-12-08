@@ -2,6 +2,7 @@
 import { BRANCH_COLORS, COLOR_KEY } from './branch_color';
 import { compare_text } from './collate';
 import { COMMAND_KEY } from './note_command';
+import { FOLDER_KEY } from './note_folder';
 import { child_entries, describe_note, type StructureIndex, type TreeEntry } from './structure_index';
 
 /** Paths of the generated files inside the shared AI folder (see the `aiFolder` setting). */
@@ -69,6 +70,8 @@ function render_intro(ctx: ExportContext): string[] {
 		'  colors its branch in the sidebar. Display only, no meaning for the structure.',
 		`- ${code(COMMAND_KEY)} on a normal note makes it a shortcut: clicking it in the sidebar runs this`,
 		'  Obsidian command (by ID) instead of opening the note. The note text may describe the view.',
+		`- ${code(FOLDER_KEY)} on a normal note embeds that real vault folder (path) read-only at the note's`,
+		'  place in the tree: the sidebar shows its files there; they are not part of the structure.',
 		'',
 	];
 }
@@ -138,7 +141,7 @@ class TreeWriter {
 		const next = [...chain, path];
 		let notes = 0;
 		for (const child of child_entries(this.index, path, new Set(next), in_trash)) {
-			if (this.folders_only && child.kind === 'note') notes++;
+			if (this.folders_only && (child.kind === 'note' || child.kind === 'embed')) notes++;
 			else this.entry(child, depth + 1, next, in_trash);
 		}
 		if (notes > 0) this.lines[row] += notes === 1 ? ' (1 note)' : ` (${notes} notes)`;

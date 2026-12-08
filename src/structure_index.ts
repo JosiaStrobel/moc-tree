@@ -28,6 +28,8 @@ export interface NoteInput {
 	color?: BranchColor | null;
 	/** Value of `moc-command`; only used on normal notes (shortcuts). */
 	command?: string | null;
+	/** Value of `moc-folder`; only used on normal notes (embedded folders). */
+	folder?: string | null;
 }
 
 /** Lookup tables built once per metadata change. */
@@ -54,8 +56,8 @@ export interface StructureIndex {
 	colors: ReadonlyMap<string, BranchColor>;
 }
 
-/** How a tree row is shown. */
-export type EntryKind = 'note' | 'moc' | 'dead' | 'cycle';
+/** How a tree row is shown; `embed` is a normal note that shows a real folder (`moc-folder`). */
+export type EntryKind = 'note' | 'moc' | 'dead' | 'cycle' | 'embed';
 
 /** One row below a MOC in the tree. */
 export interface TreeEntry {
@@ -67,8 +69,10 @@ export interface TreeEntry {
 	outside: boolean;
 	missing_title: boolean;
 	parent_count: number;
-	/** Command id of a shortcut note (`moc-command`); null for folders and plain notes. */
+	/** Command id of a shortcut note (`moc-command`); null for folders, embeds and plain notes. */
 	command: string | null;
+	/** Embedded real folder (`moc-folder`); null unless `kind` is `embed`. */
+	folder: string | null;
 }
 
 /** Name shown in the UI: the title, or the file name as fallback. */
@@ -225,15 +229,17 @@ function trash_tops(trashed: readonly string[], children: ReadonlyMap<string, re
 export function describe_note(index: StructureIndex, path: string, link = path): TreeEntry {
 	const note = index.notes.get(path);
 	const is_folder = note?.children != null;
+	const folder = is_folder ? null : (note?.folder ?? null);
 	return {
-		kind: is_folder ? 'moc' : 'note',
+		kind: is_folder ? 'moc' : folder !== null ? 'embed' : 'note',
 		link,
 		path,
 		name: note ? display_name(note) : link,
 		outside: !note?.managed,
 		missing_title: note !== undefined && note.title === null,
 		parent_count: index.parents.get(path)?.length ?? 0,
-		command: is_folder ? null : (note?.command ?? null),
+		command: is_folder || folder !== null ? null : (note?.command ?? null),
+		folder,
 	};
 }
 
@@ -261,6 +267,7 @@ export function child_entries(
 				missing_title: false,
 				parent_count: 0,
 				command: null,
+				folder: null,
 			};
 		}
 		const entry = describe_note(index, child.path, child.link);

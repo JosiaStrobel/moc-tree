@@ -231,3 +231,20 @@ describe('shortcut notes', () => {
 		expect(entries.map((entry) => entry.command)).toEqual(['bible:open-reader', null]);
 	});
 });
+
+describe('embedded folders', () => {
+	it('turns normal notes with a folder into embeds and ignores the folder on MOCs', () => {
+		const index = build_structure_index([
+			note('p.md', 'P', ['e.md', 'f.md', 'n.md']),
+			{ ...note('e.md', 'E'), folder: 'Bibel', command: 'x:ignored' },
+			{ ...note('f.md', 'F', []), folder: 'Medien' },
+			note('n.md', 'N'),
+		]);
+		const entries = child_entries(index, 'p.md', new Set(['p.md']));
+		expect(entries.map((entry) => [entry.kind, entry.folder, entry.command])).toEqual([
+			['embed', 'Bibel', null],
+			['moc', null, null],
+			['note', null, null],
+		]);
+	});
+});

@@ -161,6 +161,11 @@ const en = {
 	'notice.shortcut_missing': 'Command "{id}" is not available here, opening the note instead.',
 	'command.new_shortcut': 'New shortcut',
 	'menu.new_shortcut_here': 'New shortcut here',
+	'menu.embed_folder_here': 'Embed folder here',
+	'menu.embed_in_structure': 'Embed in structure',
+	'view.embed_missing': 'Folder not found: {folder}',
+	'view.embed_managed': 'Folder holds managed notes and cannot be embedded: {folder}',
+	'view.marker.embed': 'Embedded folder: {folder} (read only)',
 	'modal.command.placeholder': 'Choose the command for the shortcut',
 } as const;
 

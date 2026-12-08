@@ -8,6 +8,9 @@ import { t } from './i18n';
 import type { PluginSettings } from './settings';
 import { child_entries, type StructureIndex, type TreeEntry } from './structure_index';
 import type { TreeClipboard } from './tree_clipboard';
+import { embed_problem_text, type EmbedView } from './tree_embeds';
+import type { FolderNode } from './folder_tree';
+import { render_folder_children } from './tree_folders';
 import type { TreeDrag } from './tree_drag';
 import { text_snippet, type TextDoc } from './text_search';
 import { is_hit, type SearchFilter } from './tree_find';
@@ -28,6 +31,8 @@ export interface EntryHost {
 	rerender: () => void;
 	/** Prepared note text for snippets of text hits, if read. */
 	text_doc: (path: string) => TextDoc | undefined;
+	/** Real folders below embeds, read once per render. */
+	embeds: () => EmbedView;
 }
 
 /** Renders tree entries recursively and handles their clicks. */
@@ -53,7 +58,8 @@ export class TreeEntries {
 		const item = parent_el.createDiv({ cls: 'tree-item' });
 		const parent = ancestors[ancestors.length - 1] ?? null;
 		const key = path === null ? null : position_key(ancestors, path);
-		const expandable = entry.kind === 'moc' && key !== null;
+		const embed = entry.kind === 'embed' && !in_trash ? this.embed_tree(entry, path, filter) : null;
+		const expandable = (entry.kind === 'moc' || embed?.tree != null) && key !== null;
 		const is_open = expandable && (expand.has(key) || (path !== null && (filter?.ancestors.has(path) ?? false)));
 		const chain = path === null ? ancestors : [...ancestors, path];
 		// Below the hidden start MOC, rows are indented as if it were not there.
@@ -75,8 +81,9 @@ export class TreeEntries {
 			is_match: path !== null && (filter?.matches.has(path) ?? false),
 			is_similar: path !== null && (filter?.similar.has(path) ?? false),
 			on_text_marker: text_hit ? () => this.snippet.toggle(row_ref(), snippet) : null,
-			child_count: children.length,
+			child_count: embed?.tree ? embed.tree.file_count : children.length,
 			shortcut: entry.command === null ? null : shortcut_state(app, entry.command),
+			embed_problem: embed?.problem ?? null,
 		});
 		row_el = row;
 		if (text_hit) {
@@ -95,6 +102,10 @@ export class TreeEntries {
 		if (!in_trash && pending?.path === path && pending.from === parent) row.addClass('moc-tree-picked');
 		row.addEventListener('click', (event) => {
 			if (expandable) this.click_folder(index, ancestors, key, entry, event);
+			else if (embed?.problem) {
+				new Notice(embed.problem);
+				this.open_entry(entry, event);
+			}
 			else if (entry.command !== null && !in_trash && !Keymap.isModEvent(event)) {
 				run_shortcut(app, entry.command, () => this.open_entry(entry, event));
 			} else this.open_entry(entry, event);
@@ -117,9 +128,31 @@ export class TreeEntries {
 			// The whole open folder (header row and children) forms one surface, shaded by level.
 			item.addClass('moc-tree-block');
 			item.dataset.level = String(Math.min(depth + 1, MAX_INDENT_DEPTH));
+			if (embed?.tree && key !== null) {
+				// Embedded folder rows get keys below this position, so each copy keeps its own state.
+				const rows = { host: this.host, filtering: filter !== null, prefix: `${key}\n` };
+				render_folder_children(children_el, rows, embed.tree, depth + 1);
+			}
 			for (const child of children) this.render(children_el, index, child, chain, filter, in_trash);
 		}
 		return item;
+	}
+
+	/**
+	 * Folder tree shown below an embed (while searching: only the hits), or the reason why
+	 * nothing can be shown. Both null during a search without hits inside.
+	 */
+	private embed_tree(
+		entry: TreeEntry,
+		path: string | null,
+		filter: SearchFilter | null,
+	): { tree: FolderNode | null; problem: string | null } | null {
+		const folder = entry.folder;
+		if (folder === null || path === null) return null;
+		const { folders, hits } = this.host.embeds();
+		const problem = folders.problems.get(folder);
+		if (problem) return { tree: null, problem: embed_problem_text(problem, folder) };
+		return { tree: (filter ? hits.get(path) : folders.trees.get(folder)) ?? null, problem: null };
 	}
 
 	/**

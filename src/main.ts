@@ -1,5 +1,6 @@
 import { getLanguage, Notice, Plugin } from 'obsidian';
 import { create_api, type MocTreeApi } from './api';
+import { follow_folder_rename } from './embed_rename';
 import { open_new_note_dialog } from './create_note';
 import { set_language, t } from './i18n';
 import { check_structure } from './check_structure';
@@ -42,6 +43,9 @@ export default class MainPlugin extends Plugin {
 		this.registerEditorExtension(title_link_extension(this.app, this.structure));
 		this.registerEditorSuggest(new LinkSuggest(this.app, this.structure));
 		this.registerEvent(this.app.vault.on('rename', (file, old_path) => void this.follow_start_moc(file.path, old_path)));
+		this.registerEvent(
+			this.app.vault.on('rename', (file, old_path) => void follow_folder_rename(this.app, this.structure, file, old_path)),
+		);
 		this.registerEvent(this.app.workspace.on('file-menu', file_menu_handler(this.app, () => this.settings)));
 		this.addCommand({
 			id: 'new-note',

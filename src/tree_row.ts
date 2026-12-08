@@ -14,6 +14,7 @@ const ROW_ICONS: Record<TreeEntry['kind'], (open: boolean) => string | null> = {
 	note: () => null,
 	dead: () => 'file-x',
 	cycle: () => 'folder-sync',
+	embed: () => 'folder-symlink',
 };
 
 /** How a row is shown at its position. */
@@ -31,6 +32,8 @@ export interface RowState {
 	child_count: number;
 	/** Set for shortcut notes (`moc-command`). */
 	shortcut?: ShortcutState | null;
+	/** Set for embeds whose folder cannot be shown: the reason, as tooltip. */
+	embed_problem?: string | null;
 }
 
 /**
@@ -67,6 +70,11 @@ export function create_row(item_el: HTMLElement, index: StructureIndex, entry: T
 			row.addClass('is-missing');
 			setTooltip(row, t('view.shortcut_missing', { id: entry.command ?? '' }));
 		}
+	}
+	const embed_problem = state.embed_problem ?? null;
+	if (embed_problem !== null) {
+		row.addClass('is-missing');
+		setTooltip(row, embed_problem);
 	}
 	if (icon !== null) setIcon(row.createDiv({ cls: 'moc-tree-row-icon' }), icon);
 	row.createDiv({ cls: 'tree-item-inner', text: entry.name });

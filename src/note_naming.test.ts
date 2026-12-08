@@ -45,7 +45,7 @@ describe('build_note_content', () => {
 	});
 
 	it('adds the command of a shortcut note', () => {
-		expect(build_note_content('Reader', null, [], 'bible-annotating:open-reader')).toBe(
+		expect(build_note_content('Reader', null, [], [['moc-command', 'bible-annotating:open-reader']])).toBe(
 			'---\ntitle: Reader\naliases:\n  - Reader\nmoc-command: bible-annotating:open-reader\n---\n',
 		);
 	});

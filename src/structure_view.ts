@@ -1,4 +1,4 @@
-import { debounce, ItemView, Notice, Platform, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
+import { debounce, ItemView, type Menu, Notice, Platform, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
 import { color_class } from './branch_color';
 import { check_structure } from './check_structure';
 import { position_key } from './expand_state';
@@ -12,7 +12,14 @@ import type { StructureStore } from './structure_store';
 import { TreeClipboard } from './tree_clipboard';
 import { TreeDrag } from './tree_drag';
 import { TreeEntries } from './tree_entries';
-import { build_search_filter, find_positions, text_search_paths } from './tree_find';
+import { build_search_filter, find_positions, text_search_paths, with_embed_hits } from './tree_find';
+import {
+	add_embed_in_structure_item,
+	collect_embedded_folders,
+	embed_reveal,
+	embedded_hits,
+	type EmbedView,
+} from './tree_embeds';
 import { subtree_keys } from './tree_keys';
 import { find_row, flash_row, mark_active_rows } from './tree_active';
 import { is_in_folders } from './scope';
@@ -61,6 +68,8 @@ export class StructureView extends ItemView {
 	/** Note text for the text search, read only while it is switched on. */
 	private readonly text_index: TextIndex;
 	private tree_el: HTMLElement | null = null;
+	/** Real folders below embeds, read on every render. */
+	private embed_view: EmbedView = { folders: { trees: new Map(), problems: new Map() }, hits: new Map() };
 	/** Last revealed note and position, so repeated reveals cycle through all positions. */
 	private reveal_cursor: { path: string; position: number } | null = null;
 
@@ -83,6 +92,7 @@ export class StructureView extends ItemView {
 			clipboard: this.clipboard,
 			rerender: () => this.render(),
 			text_doc: (path) => this.text_index.get(path),
+			embeds: () => this.embed_view,
 		});
 	}
 
@@ -143,7 +153,11 @@ export class StructureView extends ItemView {
 		// Notes refresh through the store; other files in shown folders fire no metadata events.
 		const redraw = debounce(() => this.render(), MEDIA_REDRAW_DELAY_MS, true);
 		const on_file = (file: TAbstractFile) => {
-			if (is_in_folders(file.path, this.get_settings().shownFolders)) redraw();
+			const { trees, problems } = this.embed_view.folders;
+			const embedded = [...trees.keys(), ...problems.keys()];
+			if (is_in_folders(file.path, [...this.get_settings().shownFolders, ...embedded]) || embedded.includes(file.path)) {
+				redraw();
+			}
 		};
 		this.registerEvent(this.app.vault.on('create', on_file));
 		this.registerEvent(this.app.vault.on('delete', on_file));
@@ -169,6 +183,13 @@ export class StructureView extends ItemView {
 			const section = index.orphans.includes(path) ? 'moc-tree-orphans' : index.in_trash.has(path) ? 'moc-tree-trash' : null;
 			if (section === 'moc-tree-orphans') this.expand.set_orphans_collapsed(false);
 			if (section === 'moc-tree-trash') this.expand.set_trash_collapsed(false);
+			const embed = section === null ? embed_reveal(index, path) : null;
+			if (embed) {
+				this.expand.set(embed.keys, true);
+				this.render();
+				if (this.tree_el) flash_row(find_row(this.tree_el, embed.row_key));
+				return;
+			}
 			const trees = collect_folder_trees(this.app, this.get_settings().shownFolders);
 			const in_folders = section === null && expand_to_folder_note(this.expand, trees, path);
 			this.render();
@@ -213,10 +234,15 @@ export class StructureView extends ItemView {
 		const search = this.search;
 		const query = search?.query ?? '';
 		const text_docs = search?.text_search ? (paths: readonly string[]) => this.text_index.docs_for(paths) : null;
-		const filter = build_search_filter(index, query, MAX_SEARCH_HITS, text_docs);
+		const embedded = collect_embedded_folders(this.app, index, this.get_settings());
+		const hits = embedded_hits(index, embedded, query);
+		this.embed_view = { folders: embedded, hits };
+		const found = build_search_filter(index, query, MAX_SEARCH_HITS, text_docs);
+		const filter = found && with_embed_hits(index, found, hits.keys());
 		const folders = visible_folder_trees(all_folders, query);
 		if (search?.reading) tree_el.createDiv({ cls: 'moc-tree-search-hint', text: t('view.reading_text') });
-		if (filter && ![...filter.matches, ...filter.text, ...filter.similar].length && folders.length === 0) {
+		const any_hit = filter && [...filter.matches, ...filter.text, ...filter.similar].length + hits.size > 0;
+		if (filter && !any_hit && folders.length === 0) {
 			tree_el.createDiv({ cls: 'pane-empty', text: t('view.no_results') });
 			return;
 		}
@@ -232,7 +258,14 @@ export class StructureView extends ItemView {
 			}
 		}
 		const host = this.section_host(index);
-		render_folders(tree_el, { ...host, shown: this.get_settings().shownFolders, update_shown: this.update_shown_folders }, folders, filter !== null);
+		const folder_host = {
+			...host,
+			shown: this.get_settings().shownFolders,
+			update_shown: this.update_shown_folders,
+			add_root_items: (menu: Menu, folder: string) =>
+				add_embed_in_structure_item(menu, this.app, this.get_settings(), this.clipboard, folder),
+		};
+		render_folders(tree_el, folder_host, folders, filter !== null);
 		render_orphans(tree_el, host, filter);
 		// Search skips trashed notes, so the trash is only shown without a query.
 		if (!filter && index.trash.length > 0) render_trash(tree_el, host);

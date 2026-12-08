@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { build_structure_index, type NoteInput } from './structure_index';
 import { text_doc } from './text_search';
-import { build_search_filter, find_positions, match_ancestors } from './tree_find';
+import { build_search_filter, find_positions, match_ancestors, with_embed_hits } from './tree_find';
 
 /** Managed note input; `kids` makes it a folder. */
 function note(path: string, kids?: string[]): NoteInput {
@@ -94,5 +94,14 @@ describe('build_search_filter with text', () => {
 
 	it('finds no text hits without the text search', () => {
 		expect(build_search_filter(notes, 'allein', 500)?.text.size).toBe(0);
+	});
+});
+
+describe('with_embed_hits', () => {
+	it('opens embeds with hits inside and the folders above them', () => {
+		const filter = build_search_filter(index, 'w', 10);
+		if (!filter) throw new Error('filter expected');
+		expect(with_embed_hits(index, filter, [])).toBe(filter);
+		expect([...with_embed_hits(index, filter, ['l']).ancestors].sort()).toEqual(['l', 'o', 'p']);
 	});
 });

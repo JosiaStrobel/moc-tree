@@ -28,9 +28,16 @@ export const FOLDERS_SECTION = 'moc-tree-folders';
  */
 export function collect_folder_trees(app: App, shown: readonly string[]): FolderNode[] {
 	if (shown.length === 0) return [];
+	const files = collect_folder_files(app, shown);
+	return shown.map((root) => build_folder_tree(root, files)).filter((tree) => tree.file_count > 0);
+}
+
+/** All files below the given folders with their display names (notes: title, else file name). */
+export function collect_folder_files(app: App, roots: readonly string[]): FolderFile[] {
 	const files: FolderFile[] = [];
+	if (roots.length === 0) return files;
 	for (const file of app.vault.getFiles()) {
-		if (!shown.some((root) => file.path.startsWith(`${root}/`))) continue;
+		if (!roots.some((root) => file.path.startsWith(`${root}/`))) continue;
 		if (file.extension !== 'md') {
 			files.push({ path: file.path, name: file.name, is_note: false });
 			continue;
@@ -38,7 +45,7 @@ export function collect_folder_trees(app: App, shown: readonly string[]): Folder
 		const title = read_title(app.metadataCache.getFileCache(file)?.frontmatter);
 		files.push({ path: file.path, name: title ?? file.basename, is_note: true });
 	}
-	return shown.map((root) => build_folder_tree(root, files)).filter((tree) => tree.file_count > 0);
+	return files;
 }
 
 /** Trees reduced to the search hits; unchanged without a query. */
@@ -67,8 +74,8 @@ export function expand_to_folder_note(expand: ExpandStore, trees: readonly Folde
 /** Change the list of shown folders in the settings and save. */
 export type ShownFoldersUpdate = (change: (folders: string[]) => string[]) => Promise<void>;
 
-/** What the folders section needs from the sidebar. */
-export interface FolderSectionHost {
+/** What folder rows need from the sidebar, in the section and embedded in the tree. */
+export interface FolderRowHost {
 	app: App;
 	expand: ExpandStore;
 	/** Drag source for filing notes into folders (desktop only). */
@@ -76,9 +83,26 @@ export interface FolderSectionHost {
 	/** "Also file in" picks a note here; "Put here" on a folder files it. */
 	clipboard: TreeClipboard;
 	rerender: () => void;
+}
+
+/** What the folders section needs from the sidebar. */
+export interface FolderSectionHost extends FolderRowHost {
 	/** The shown folders from the settings, the roots of the section. */
 	shown: readonly string[];
 	update_shown: ShownFoldersUpdate;
+	/** Extra context menu items of a section root, e.g. "Embed in structure". */
+	add_root_items: (menu: Menu, folder: string) => void;
+}
+
+/** How folder rows are rendered: in the section or embedded below a note of the tree. */
+export interface FolderRows {
+	host: FolderRowHost;
+	/** Search active: every folder is open, the stored state is ignored. */
+	filtering: boolean;
+	/** Prepended to the expand keys, so an embedded copy keeps its own state; '' in the section. */
+	prefix: string;
+	/** Extra context menu items of a top folder (depth 0); section only. */
+	root_items?: (menu: Menu, node: FolderNode) => void;
 }
 
 /** Section with the shown real folders; `filtering` opens every folder and ignores the stored state. */
@@ -101,7 +125,16 @@ export function render_folders(
 		},
 		setup_header: (header) => add_folder_button(header, host),
 		render_rows: (el) => {
-			for (const tree of trees) render_folder(el, host, tree, 0, filtering);
+			const rows: FolderRows = {
+				host,
+				filtering,
+				prefix: '',
+				root_items: (menu, node) => {
+					add_remove_item(menu, host, node.path);
+					host.add_root_items(menu, node.path);
+				},
+			};
+			for (const tree of trees) render_folder(el, rows, tree, 0);
 		},
 	});
 }
@@ -124,12 +157,18 @@ function add_folder_button(header: HTMLElement, host: FolderSectionHost): void {
 }
 
 /** Create a row with the shared tree classes (listeners are added by the caller). */
-function create_folder_row(item_el: HTMLElement, node: FolderNode | FileNode, depth: number, is_open: boolean): HTMLElement {
+function create_folder_row(
+	item_el: HTMLElement,
+	node: FolderNode | FileNode,
+	depth: number,
+	is_open: boolean,
+	key: string,
+): HTMLElement {
 	const row = item_el.createDiv({ cls: 'tree-item-self is-clickable moc-tree-row' });
 	row.addClass(node.kind === 'folder' ? 'moc-tree-moc' : 'moc-tree-note');
 	row.toggleClass('is-open', is_open);
 	row.dataset.depth = String(Math.min(depth, MAX_INDENT_DEPTH));
-	row.dataset.key = node.path;
+	row.dataset.key = key;
 	if (node.kind === 'file') row.dataset.path = node.path;
 	else setIcon(row.createDiv({ cls: 'moc-tree-row-icon' }), is_open ? 'folder-open' : 'folder');
 	row.createDiv({ cls: 'tree-item-inner', text: node.name });
@@ -137,19 +176,32 @@ function create_folder_row(item_el: HTMLElement, node: FolderNode | FileNode, de
 	return row;
 }
 
+/** Subfolders and files of a real folder, each at `depth`; used below an open folder or embed. */
+export function render_folder_children(parent_el: HTMLElement, rows: FolderRows, node: FolderNode, depth: number): void {
+	for (const child of node.children) {
+		if (child.kind === 'folder') render_folder(parent_el, rows, child, depth);
+		else render_file(parent_el, rows, child, depth);
+	}
+}
+
 /** One real folder; open folders render subfolders and notes. Shift-click toggles the whole subtree. */
-function render_folder(parent_el: HTMLElement, host: FolderSectionHost, node: FolderNode, depth: number, filtering: boolean): void {
+function render_folder(parent_el: HTMLElement, rows: FolderRows, node: FolderNode, depth: number): void {
+	const { host, prefix } = rows;
+	const key = prefix + node.path;
 	const item = parent_el.createDiv({ cls: 'tree-item' });
-	const is_open = filtering || host.expand.has(node.path);
-	const row = create_folder_row(item, node, depth, is_open);
+	const is_open = rows.filtering || host.expand.has(key);
+	const row = create_folder_row(item, node, depth, is_open, key);
 	const toggle_subtree = (open: boolean) => {
-		host.expand.set(folder_paths(node), open);
+		host.expand.set(
+			folder_paths(node).map((path) => prefix + path),
+			open,
+		);
 		host.rerender();
 	};
 	row.addEventListener('click', (event) => {
 		if (event.shiftKey) toggle_subtree(!is_open);
 		else {
-			host.expand.toggle(node.path);
+			host.expand.toggle(key);
 			host.rerender();
 		}
 	});
@@ -158,25 +210,22 @@ function render_folder(parent_el: HTMLElement, host: FolderSectionHost, node: Fo
 		const menu = new Menu();
 		menu.addItem((entry) => entry.setTitle(t('menu.expand_all')).setIcon('chevrons-up-down').onClick(() => toggle_subtree(true)));
 		menu.addItem((entry) => entry.setTitle(t('menu.collapse_all')).setIcon('chevrons-down-up').onClick(() => toggle_subtree(false)));
-		if (depth === 0) add_remove_item(menu, host, node.path);
+		if (depth === 0) rows.root_items?.(menu, node);
 		menu.showAtMouseEvent(event);
 	});
 	if (!is_open) return;
 	item.addClass('moc-tree-block');
 	item.dataset.level = String(Math.min(depth + 1, MAX_INDENT_DEPTH));
-	const children_el = item.createDiv({ cls: 'tree-item-children' });
-	for (const child of node.children) {
-		if (child.kind === 'folder') render_folder(children_el, host, child, depth + 1, filtering);
-		else render_file(children_el, host, child, depth + 1);
-	}
+	render_folder_children(item.createDiv({ cls: 'tree-item-children' }), rows, node, depth + 1);
 }
 
 /**
  * One file row: click opens it, modifier click or the menu opens a new tab. Notes can be dragged
  * onto a folder or picked with "Also file in" to file them in a MOC; the note itself stays untouched.
  */
-function render_file(parent_el: HTMLElement, host: FolderSectionHost, node: FileNode, depth: number): void {
-	const row = create_folder_row(parent_el.createDiv({ cls: 'tree-item' }), node, depth, false);
+function render_file(parent_el: HTMLElement, rows: FolderRows, node: FileNode, depth: number): void {
+	const host = rows.host;
+	const row = create_folder_row(parent_el.createDiv({ cls: 'tree-item' }), node, depth, false, rows.prefix + node.path);
 	if (node.is_note) host.drag?.attach_source(row, node.path, null);
 	const pending = host.clipboard.pending;
 	if (pending?.path === node.path && pending.name !== undefined) row.addClass('moc-tree-picked');
@@ -207,7 +256,7 @@ function add_remove_item(menu: Menu, host: FolderSectionHost, path: string): voi
 }
 
 /** "Also file in" for a note: pick it, then "Put here" on a folder files it. */
-function add_file_in_item(menu: Menu, host: FolderSectionHost, node: FileNode): void {
+function add_file_in_item(menu: Menu, host: FolderRowHost, node: FileNode): void {
 	menu.addSeparator();
 	menu.addItem((entry) =>
 		entry

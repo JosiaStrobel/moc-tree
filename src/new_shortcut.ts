@@ -2,7 +2,7 @@ import { type App, type Command, FuzzySuggestModal, type TFile } from 'obsidian'
 import { list_commands } from './command_shortcut';
 import { ask_new_note, create_and_open } from './create_note';
 import { t } from './i18n';
-import { command_title } from './note_command';
+import { COMMAND_KEY, command_title } from './note_command';
 import type { PluginSettings } from './settings';
 
 /** Fuzzy picker over all registered commands. */
@@ -36,7 +36,7 @@ export function open_new_shortcut_dialog(app: App, settings: PluginSettings, par
 	new CommandSuggestModal(app, (command) => {
 		void (async () => {
 			const input = await ask_new_note(app, settings, false, command_title(command.name));
-			if (input) await create_and_open(app, settings, false, input, parent, command.id);
+			if (input) await create_and_open(app, settings, false, input, parent, [[COMMAND_KEY, command.id]]);
 		})();
 	}).open();
 }

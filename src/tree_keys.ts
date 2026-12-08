@@ -5,7 +5,7 @@ import { child_entries, type StructureIndex } from './structure_index';
 /** Upper bound of positions, so heavily cross-filed structures cannot explode. */
 export const MAX_SUBTREE_KEYS = 2000;
 
-/** Position keys of a folder and all folders below it; cycles are not followed. */
+/** Position keys of a folder and all folders and embeds below it; cycles are not followed. */
 export function subtree_keys(
 	index: StructureIndex,
 	ancestors: readonly string[],
@@ -18,7 +18,9 @@ export function subtree_keys(
 		keys.push(position_key(chain_before, folder));
 		const chain = [...chain_before, folder];
 		for (const child of child_entries(index, folder, new Set(chain))) {
-			if (child.kind === 'moc' && child.path !== null) visit(chain, child.path);
+			if (child.path === null) continue;
+			if (child.kind === 'moc') visit(chain, child.path);
+			else if (child.kind === 'embed') keys.push(position_key(chain, child.path));
 		}
 	};
 	visit(ancestors, path);

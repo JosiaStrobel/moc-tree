@@ -163,6 +163,11 @@ const de: Messages = {
 	'notice.shortcut_missing': 'Befehl „{id}“ ist hier nicht verfügbar, die Notiz wird stattdessen geöffnet.',
 	'command.new_shortcut': 'Neue Verknüpfung',
 	'menu.new_shortcut_here': 'Neue Verknüpfung hier',
+	'menu.embed_folder_here': 'Ordner hier einbetten',
+	'menu.embed_in_structure': 'In Struktur einbetten',
+	'view.embed_missing': 'Ordner nicht gefunden: {folder}',
+	'view.embed_managed': 'Ordner enthält verwaltete Notizen und kann nicht eingebettet werden: {folder}',
+	'view.marker.embed': 'Eingebetteter Ordner: {folder} (nur lesend)',
 	'modal.command.placeholder': 'Befehl für die Verknüpfung wählen',
 };
 

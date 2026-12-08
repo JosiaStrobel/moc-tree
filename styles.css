@@ -596,6 +596,16 @@
 	color: var(--text-faint);
 }
 
+/* Embedded real folders (moc-folder): read-only content, dimmed if the folder cannot be shown. */
+.moc-tree-embed .moc-tree-row-icon {
+	color: var(--text-muted);
+}
+
+.moc-tree-embed.is-missing .moc-tree-row-icon,
+.moc-tree-embed.is-missing .tree-item-inner {
+	color: var(--text-faint);
+}
+
 /* "+" in the folders section header; touch-sized hit area, kept away from the count. */
 .moc-tree-view .moc-tree-section-action {
 	margin-inline-start: var(--size-4-1);

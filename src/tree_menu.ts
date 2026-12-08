@@ -10,6 +10,7 @@ import type { PluginSettings } from './settings';
 import { convert_to_folder, convert_to_note, file_at } from './structure_actions';
 import { display_name, type StructureIndex, type TreeEntry } from './structure_index';
 import { add_trash_item } from './trash_actions';
+import { add_embed_here_item } from './tree_embeds';
 import type { TreeClipboard } from './tree_clipboard';
 import {
 	add_file_at_top_item,
@@ -131,7 +132,9 @@ export function show_entry_menu(
 		parent_path !== null &&
 		add_put_item(menu, app, settings.structureKey, index, clipboard, parent_path, t('menu.put_below'), file.path);
 	if (put_here || put_top || put_below) menu.addSeparator();
-	if (entry.command !== null) {
+	// Clicks on shortcuts and embeds do not open the note, so "Open note" comes first.
+	const opens_elsewhere = entry.command !== null || entry.kind === 'embed';
+	if (opens_elsewhere) {
 		add_open_item(menu, app, file, t('menu.open_note'));
 		menu.addSeparator();
 	}
@@ -156,6 +159,7 @@ export function show_entry_menu(
 					.onClick(() => open_new_shortcut_dialog(app, settings, file)),
 			);
 		}
+		if (entry.kind === 'moc') add_embed_here_item(menu, app, settings, file);
 		// Only top-level folders carry a branch color; everything below inherits it.
 		if (entry.kind === 'moc' && is_top_level(index, parent_path)) {
 			add_color_item(menu, app, file, index.notes.get(file.path)?.color ?? null, event);
@@ -163,17 +167,20 @@ export function show_entry_menu(
 		menu.addSeparator();
 	}
 	add_change_title_item(menu, app, file);
-	menu.addItem((item) =>
-		is_folder
-			? item
-					.setTitle(t('menu.to_note'))
-					.setIcon('file')
-					.onClick(() => start_convert_to_note(app, settings, index, entry, parent_path))
-			: item
-					.setTitle(t('menu.to_folder'))
-					.setIcon('folder')
-					.onClick(() => void convert_to_folder(app, settings.structureKey, file)),
-	);
+	// Embeds stay plain notes: a structure list would hide the embedded folder.
+	if (entry.kind !== 'embed') {
+		menu.addItem((item) =>
+			is_folder
+				? item
+						.setTitle(t('menu.to_note'))
+						.setIcon('file')
+						.onClick(() => start_convert_to_note(app, settings, index, entry, parent_path))
+				: item
+						.setTitle(t('menu.to_folder'))
+						.setIcon('folder')
+						.onClick(() => void convert_to_folder(app, settings.structureKey, file)),
+		);
+	}
 	add_unfile_item(menu, app, settings.structureKey, index, file.path, parent_path);
 	add_file_at_top_item(menu, app, settings.structureKey, index, file.path, parent_path);
 	add_trash_item(menu, app, settings, file);
@@ -184,7 +191,7 @@ export function show_entry_menu(
 			? (next: string[]) =>
 					show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, true, next)
 			: null;
-		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, entry.command !== null, order, reopen);
+		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, opens_elsewhere, order, reopen);
 	} else {
 		menu.addItem((item) =>
 			item
