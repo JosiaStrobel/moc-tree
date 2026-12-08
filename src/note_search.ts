@@ -39,15 +39,16 @@ function score_note(name: string, aliases: readonly string[], terms: readonly st
 }
 
 /**
- * Managed notes matching the query (see `search_query.ts`), best first: whole title, then one
- * alias, then terms spread over both; within each, title start before word start before inside a
- * word; ties sorted by name. Empty query lists all notes; trashed notes are skipped.
+ * Notes matching the query (see `search_query.ts`), best first: whole title, then one alias, then
+ * terms spread over both; within each, title start before word start before inside a word; ties
+ * sorted by name. Empty query lists all notes; trashed notes are skipped, notes outside the
+ * managed folders unless `include_outside` (the sidebar shows those it reaches via structure lists).
  */
-export function search_notes(notes: Iterable<NoteInput>, query: string, limit: number): NoteMatch[] {
+export function search_notes(notes: Iterable<NoteInput>, query: string, limit: number, include_outside = false): NoteMatch[] {
 	const terms = query_terms(query);
 	const hits: { match: NoteMatch; score: number }[] = [];
 	for (const note of notes) {
-		if (!note.managed || note.trashed) continue;
+		if ((!note.managed && !include_outside) || note.trashed) continue;
 		const name = display_name(note);
 		const found = score_note(name, note.aliases, terms);
 		if (found) hits.push({ match: { path: note.path, name, alias: found.alias }, score: found.score });

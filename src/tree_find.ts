@@ -1,6 +1,7 @@
 /** Locate notes in the tree and compute what a search shows (no Obsidian dependency). */
 import { search_notes } from './note_search';
 import { query_terms } from './search_query';
+import { SIMILAR_BELOW, SIMILAR_LIMIT, similar_notes } from './similar_search';
 import { is_trashed, type StructureIndex } from './structure_index';
 
 /** Upper bound of positions returned for one note. */
@@ -43,15 +44,25 @@ export function match_ancestors(index: StructureIndex, matches: ReadonlySet<stri
 	return ancestors;
 }
 
-/** Active search: matching notes and the folders leading to them. */
+/** Active search: matching notes, similar notes and the folders leading to them. */
 export interface SearchFilter {
 	matches: ReadonlySet<string>;
+	/** Similar notes, only added when there are few exact matches. */
+	similar: ReadonlySet<string>;
 	ancestors: ReadonlySet<string>;
 }
 
 /** Search filter for a query; null for an empty query. */
 export function build_search_filter(index: StructureIndex, query: string, max_hits: number): SearchFilter | null {
 	if (query_terms(query).length === 0) return null;
-	const matches = new Set(search_notes(index.notes.values(), query, max_hits).map((hit) => hit.path));
-	return { matches, ancestors: match_ancestors(index, matches) };
+	const matches = new Set(search_notes(index.notes.values(), query, max_hits, true).map((hit) => hit.path));
+	const similar = new Set(
+		matches.size < SIMILAR_BELOW ? similar_notes(index.notes.values(), query, matches, SIMILAR_LIMIT, true).map((hit) => hit.path) : [],
+	);
+	return { matches, similar, ancestors: match_ancestors(index, new Set([...matches, ...similar])) };
+}
+
+/** True if a note is a hit of the search, exact or similar. */
+export function is_hit(filter: SearchFilter, path: string): boolean {
+	return filter.matches.has(path) || filter.similar.has(path);
 }

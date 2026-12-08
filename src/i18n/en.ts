@@ -68,6 +68,7 @@ const en = {
 	'view.marker.cycle': 'Contains itself, not expanded',
 	'view.marker.outside': 'Outside the managed folders',
 	'view.marker.no_title': 'No title, showing the file name',
+	'view.marker.similar': 'Similar hit: matches most search words or another word form',
 	'view.marker.multi': 'In {count} folders, also in: {names}',
 	'menu.new_note_here': 'New note here',
 	'menu.new_folder_here': 'New folder note here',

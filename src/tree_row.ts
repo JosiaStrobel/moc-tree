@@ -24,6 +24,8 @@ export interface RowState {
 	parent: string | null;
 	is_open: boolean;
 	is_match: boolean;
+	/** Found only by similarity (see `similar_search.ts`). */
+	is_similar: boolean;
 	child_count: number;
 	/** Set for shortcut notes (`moc-command`). */
 	shortcut?: ShortcutState | null;
@@ -48,6 +50,7 @@ export function create_row(item_el: HTMLElement, index: StructureIndex, entry: T
 	row.addClass(`moc-tree-${entry.kind}`);
 	row.toggleClass('is-open', state.is_open);
 	row.toggleClass('is-match', state.is_match);
+	row.toggleClass('is-similar', state.is_similar);
 	// Depth drives the indentation in CSS, so folder surfaces can span the full width.
 	row.dataset.depth = String(Math.min(state.depth, MAX_INDENT_DEPTH));
 	if (entry.path !== null && state.key !== null) {
@@ -65,7 +68,7 @@ export function create_row(item_el: HTMLElement, index: StructureIndex, entry: T
 	}
 	if (icon !== null) setIcon(row.createDiv({ cls: 'moc-tree-row-icon' }), icon);
 	row.createDiv({ cls: 'tree-item-inner', text: entry.name });
-	render_markers(row, index, entry, state.parent);
+	render_markers(row, index, entry, state.parent, state.is_similar);
 	if (state.child_count > 0) row.createDiv({ cls: 'moc-tree-count', text: String(state.child_count) });
 	return row;
 }

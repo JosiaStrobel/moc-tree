@@ -9,7 +9,7 @@ import type { PluginSettings } from './settings';
 import { child_entries, type StructureIndex, type TreeEntry } from './structure_index';
 import type { TreeClipboard } from './tree_clipboard';
 import type { TreeDrag } from './tree_drag';
-import type { SearchFilter } from './tree_find';
+import { is_hit, type SearchFilter } from './tree_find';
 import { subtree_keys } from './tree_keys';
 import { show_entry_menu } from './tree_menu';
 import { add_note_half, create_row, MAX_INDENT_DEPTH } from './tree_row';
@@ -43,7 +43,7 @@ export class TreeEntries {
 	): HTMLElement | null {
 		const { app, expand, drag, clipboard } = this.host;
 		const path = entry.path;
-		if (filter && (path === null || !(filter.matches.has(path) || filter.ancestors.has(path)))) return null;
+		if (filter && (path === null || !(is_hit(filter, path) || filter.ancestors.has(path)))) return null;
 		const item = parent_el.createDiv({ cls: 'tree-item' });
 		const parent = ancestors[ancestors.length - 1] ?? null;
 		const key = path === null ? null : position_key(ancestors, path);
@@ -59,6 +59,7 @@ export class TreeEntries {
 			parent,
 			is_open,
 			is_match: path !== null && (filter?.matches.has(path) ?? false),
+			is_similar: path !== null && (filter?.similar.has(path) ?? false),
 			child_count: children.length,
 			shortcut: entry.command === null ? null : shortcut_state(app, entry.command),
 		});

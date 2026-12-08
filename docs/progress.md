@@ -30,7 +30,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-3. Suche erweitern (Konzept Punkt 9): 9b ähnliche Treffer, dann 9c–9d
+3. Suche erweitern (Konzept Punkt 9): 9c Text-Index (vorher Speicherbedarf im echten Vault messen), dann 9d
 4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
 5. README mit Nutzeranleitung, danach Version 0.2.0
 
@@ -54,7 +54,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
-- 2026-12-08: Suche erweitern im Konzept abgestimmt (Punkt 9). `structure_view.ts` aufgeteilt: Zeilen (Rendern, Klicks, Öffnen) in `src/tree_entries.ts` (`TreeEntries`), View jetzt 236 Zeilen. 9a umgesetzt: `src/search_query.ts` (`fold`, `query_terms` aus journal-prayer, `term_rank`/`text_rank`, Tests), `note_search.ts` mit Wörtern in beliebiger Reihenfolge, Wortgruppen in Anführungszeichen, auch verteilt auf Titel und Aliasse; gilt für Baum, Bereich „Ordner“ und `@@`. In Obsidian getestet.
+- 2026-12-08: Suche erweitern im Konzept abgestimmt (Punkt 9). `structure_view.ts` aufgeteilt: Zeilen (Rendern, Klicks, Öffnen) in `src/tree_entries.ts` (`TreeEntries`), View jetzt 236 Zeilen. 9a umgesetzt: `src/search_query.ts` (`fold`, `query_terms` aus journal-prayer, `term_rank`/`text_rank`, Tests), `note_search.ts` mit Wörtern in beliebiger Reihenfolge, Wortgruppen in Anführungszeichen, auch verteilt auf Titel und Aliasse; gilt für Baum, Bereich „Ordner“ und `@@`. In Obsidian getestet. 9b umgesetzt: `src/similar_search.ts` (aus journal-prayer, auf Titel und Aliasse angepasst, Tests), `SearchFilter.similar`, Zeilen mit gestricheltem lila Rahmen und Funkel-Markierung; nur im Baum und bei „Waisen“. Nach erstem Test ergänzt: ein bzw. zwei abweichende Buchstaben (`within_edits`), Füllwörter zählen halb, Suche im Baum auch für Notizen außerhalb der verwalteten Ordner (fehlte schon vor 9a). 9b in Obsidian getestet.
 
 - 2026-12-07 (2): Verknüpfungen umgesetzt (8a–8d): `src/note_command.ts` (lesen, Titelvorschlag, Tests), `src/command_shortcut.ts` (interne API mit Rückfall, Symbol per `getIcon()`-Kandidaten, Ausführen mit Rückfall auf Öffnen), `src/new_shortcut.ts` (Befehlsauswahl → Dialog „Neue Notiz“). Klick führt aus, Strg-Klick und „Notiz öffnen“ (oben im Kontextmenü) öffnen die Notiz; im Papierkorb öffnet Klick die Notiz. Fehlender Befehl: Zeile gedämpft, Tooltip. Befehl `new-shortcut`, „Neue Verknüpfung hier“ an Ordnern, Zeile zu `moc-command` in `structure.md`. In Obsidian getestet (Testdaten: Ordner „Verknüpfungen-Test“, `Zettel/2026120713200000.md`). `structure_view.ts` jetzt 348 Zeilen.
 

@@ -70,6 +70,7 @@ const de: Messages = {
 	'view.marker.cycle': 'Enthält sich selbst, nicht aufgeklappt',
 	'view.marker.outside': 'Außerhalb der verwalteten Ordner',
 	'view.marker.no_title': 'Kein Titel, Dateiname wird angezeigt',
+	'view.marker.similar': 'Ähnlicher Treffer: passt zu den meisten Suchwörtern oder einer anderen Wortform',
 	'view.marker.multi': 'In {count} Ordnern, auch in: {names}',
 	'menu.new_note_here': 'Neue Notiz hier',
 	'menu.new_folder_here': 'Neue Ordner-Notiz hier',

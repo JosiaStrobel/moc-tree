@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { build_structure_index, type NoteInput } from './structure_index';
-import { find_positions, match_ancestors } from './tree_find';
+import { build_search_filter, find_positions, match_ancestors } from './tree_find';
 
 /** Managed note input; `kids` makes it a folder. */
 function note(path: string, kids?: string[]): NoteInput {
@@ -45,5 +45,31 @@ describe('match_ancestors', () => {
 	it('collects all folders above the matches', () => {
 		expect([...match_ancestors(index, new Set(['l']))].sort()).toEqual(['o', 'p']);
 		expect([...match_ancestors(index, new Set(['w']))]).toEqual([]);
+	});
+});
+
+describe('build_search_filter', () => {
+	const words = build_structure_index([
+		note('Glaube', ['Glauben und Werke']),
+		note('Glauben und Werke'),
+		note('Werkzeuge'),
+		...Array.from({ length: 10 }, (_, i) => note(`Werk ${i}`)),
+	]);
+
+	it('is null for an empty query', () => {
+		expect(build_search_filter(words, ' "" ', 500)).toBeNull();
+	});
+
+	it('adds similar notes and their folders when there are few exact hits', () => {
+		const filter = build_search_filter(words, 'glaubt', 500);
+		expect([...(filter?.matches ?? [])]).toEqual([]);
+		expect([...(filter?.similar ?? [])].sort()).toEqual(['Glaube', 'Glauben und Werke']);
+		expect([...(filter?.ancestors ?? [])]).toEqual(['Glaube']);
+	});
+
+	it('adds no similar notes with enough exact hits', () => {
+		const filter = build_search_filter(words, 'werk', 500);
+		expect(filter?.matches.size).toBe(12);
+		expect(filter?.similar.size).toBe(0);
 	});
 });

@@ -392,6 +392,20 @@
 	font-weight: var(--font-semibold);
 }
 
+.moc-tree-view .tree-item-self.moc-tree-row.is-similar {
+	outline: 1px dashed var(--color-purple);
+	outline-offset: -1px;
+	border-radius: var(--radius-s);
+}
+
+.moc-tree-view .tree-item-self.moc-tree-row.is-similar .tree-item-inner {
+	color: var(--color-purple);
+}
+
+.moc-tree-marker.is-similar {
+	color: var(--color-purple);
+}
+
 .moc-tree-view .tree-item-self.moc-tree-row.is-flashing {
 	background-color: var(--text-highlight-bg);
 	transition: background-color 600ms ease-out;

@@ -7,6 +7,7 @@ interface Marker {
 	icon: string;
 	text?: string;
 	info: string;
+	cls?: string;
 }
 
 /** Names of the other folders a note is filed in (all of them for top-level rows). */
@@ -21,8 +22,9 @@ function other_folder_names(index: StructureIndex, path: string, parent: string 
 }
 
 /** Markers that apply to a row. */
-function markers_for(index: StructureIndex, entry: TreeEntry, parent: string | null): Marker[] {
+function markers_for(index: StructureIndex, entry: TreeEntry, parent: string | null, similar: boolean): Marker[] {
 	const markers: Marker[] = [];
+	if (similar) markers.push({ icon: 'sparkles', info: t('view.marker.similar'), cls: 'is-similar' });
 	if (entry.kind === 'dead') markers.push({ icon: 'link-2-off', info: t('view.marker.dead') });
 	if (entry.kind === 'cycle') markers.push({ icon: 'repeat', info: t('view.marker.cycle') });
 	if (entry.kind !== 'dead' && entry.outside) markers.push({ icon: 'log-out', info: t('view.marker.outside') });
@@ -46,12 +48,13 @@ export function render_markers(
 	index: StructureIndex,
 	entry: TreeEntry,
 	parent: string | null,
+	similar = false,
 ): void {
-	const markers = markers_for(index, entry, parent);
+	const markers = markers_for(index, entry, parent, similar);
 	if (markers.length === 0) return;
 	const outer = row_el.createDiv({ cls: 'tree-item-flair-outer moc-tree-markers' });
 	for (const marker of markers) {
-		const el = outer.createSpan({ cls: 'moc-tree-marker' });
+		const el = outer.createSpan({ cls: ['moc-tree-marker', ...(marker.cls ? [marker.cls] : [])] });
 		setIcon(el.createSpan({ cls: 'moc-tree-marker-icon' }), marker.icon);
 		if (marker.text) el.createSpan({ text: marker.text });
 		setTooltip(el, marker.info);

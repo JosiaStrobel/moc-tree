@@ -64,6 +64,11 @@ describe('search_notes', () => {
 		]);
 	});
 
+	it('includes notes outside the managed folders only on request', () => {
+		expect(search_notes(NOTES, 'extern', 10)).toEqual([]);
+		expect(search_notes(NOTES, 'extern', 10, true).map((hit) => hit.path)).toEqual(['x.md']);
+	});
+
 	it('skips trashed notes', () => {
 		expect(search_notes([note('t.md', 'Optik alt', [], true, true)], 'optik', 10)).toEqual([]);
 	});

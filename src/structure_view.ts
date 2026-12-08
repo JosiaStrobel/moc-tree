@@ -196,7 +196,7 @@ export class StructureView extends ItemView {
 		}
 		const filter = build_search_filter(index, this.query, MAX_SEARCH_HITS);
 		const folders = visible_folder_trees(all_folders, this.query);
-		if (filter && filter.matches.size === 0 && folders.length === 0) {
+		if (filter && filter.matches.size === 0 && filter.similar.size === 0 && folders.length === 0) {
 			tree_el.createDiv({ cls: 'pane-empty', text: t('view.no_results') });
 			return;
 		}

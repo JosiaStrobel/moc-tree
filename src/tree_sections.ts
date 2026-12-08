@@ -6,7 +6,7 @@ import type { StructureIndex } from './structure_index';
 import { show_trash_section_menu } from './trash_actions';
 import type { TreeClipboard } from './tree_clipboard';
 import type { TreeDrag } from './tree_drag';
-import type { SearchFilter } from './tree_find';
+import { is_hit, type SearchFilter } from './tree_find';
 import { add_put_item } from './tree_menu_move';
 
 /** A collapsible section below the tree (orphans, trash). */
@@ -54,7 +54,7 @@ export interface SectionHost {
 /** Section with all orphans; drop target and "Put here" target for removing from a folder. */
 export function render_orphans(parent_el: HTMLElement, host: SectionHost, filter: SearchFilter | null): void {
 	const { index, expand } = host;
-	const orphans = filter ? index.orphans.filter((path) => filter.matches.has(path)) : index.orphans;
+	const orphans = filter ? index.orphans.filter((path) => is_hit(filter, path)) : index.orphans;
 	if (filter && orphans.length === 0) return;
 	render_section(parent_el, {
 		cls: 'moc-tree-orphans',
