@@ -13,17 +13,26 @@ export interface PendingPut {
 }
 
 /**
- * Move for putting the pending entry at the end of folder `to` (null = orphans, i.e. only
- * remove from `from`), or null where it cannot go: into itself or a subfolder, into a folder
- * that already lists it, or to the orphans when nothing would be removed.
+ * Move for putting the pending entry into folder `to` (null = orphans, i.e. only remove from
+ * `from`): at the end of the list, or right after the entry `below` in it. Null where it cannot go:
+ * into itself or a subfolder, into a folder that already lists it (except to reorder it there
+ * with `below`), below itself, or to the orphans when nothing would be removed.
  */
-export function put_request(index: StructureIndex, pending: PendingPut, to: string | null): MoveRequest | null {
+export function put_request(
+	index: StructureIndex,
+	pending: PendingPut,
+	to: string | null,
+	below: string | null = null,
+): MoveRequest | null {
 	if (to === null) {
 		if (pending.copy || pending.from === null) return null;
-	} else if (is_within(index, pending.path, to) || (index.parents.get(pending.path) ?? []).includes(to)) {
-		return null;
+	} else {
+		const reorder = below !== null && !pending.copy && pending.from === to;
+		const listed = (index.parents.get(pending.path) ?? []).includes(to);
+		if (below === pending.path || is_within(index, pending.path, to) || (listed && !reorder)) return null;
 	}
-	return { path: pending.path, from: pending.from, to, anchor: null, copy: pending.copy };
+	const anchor = to !== null && below !== null ? { path: below, after: true } : null;
+	return { path: pending.path, from: pending.from, to, anchor, copy: pending.copy };
 }
 
 /**

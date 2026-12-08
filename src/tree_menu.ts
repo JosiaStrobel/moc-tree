@@ -65,6 +65,8 @@ function add_more_items(
 	parent_path: string | null,
 	toggle_subtree: ((expand: boolean) => void) | null,
 	is_shortcut: boolean,
+	order: readonly string[] | null,
+	reopen: ((order: string[]) => void) | null,
 ): void {
 	// Shortcuts show "Open note" at the top instead.
 	if (!is_shortcut) add_open_item(menu, app, file, t('menu.open'));
@@ -75,7 +77,7 @@ function add_more_items(
 			.onClick(() => void app.workspace.getLeaf('tab').openFile(file)),
 	);
 	menu.addSeparator();
-	add_reorder_items(menu, app, settings.structureKey, index, file.path, parent_path);
+	add_reorder_items(menu, app, settings.structureKey, index, file.path, parent_path, order, reopen);
 	if (toggle_subtree) {
 		menu.addSeparator();
 		menu.addItem((item) =>
@@ -111,6 +113,8 @@ export function show_entry_menu(
 	/** Expands (true) or collapses (false) the folder with all subfolders; folders only. */
 	toggle_subtree: ((expand: boolean) => void) | null = null,
 	show_more = Platform.isMobile,
+	/** Sibling order after reorder moves the index does not show yet. */
+	order: readonly string[] | null = null,
 ): void {
 	const file = file_at(app, entry.path);
 	if (!file || entry.kind === 'dead') return;
@@ -122,7 +126,11 @@ export function show_entry_menu(
 		index.start !== null &&
 		is_top_level(index, parent_path) &&
 		add_put_item(menu, app, settings.structureKey, index, clipboard, index.start, t('menu.put_at_top'));
-	if (put_here || put_top) menu.addSeparator();
+	// "Put below" also works on plain notes: the picked entry goes right after this row in its folder.
+	const put_below =
+		parent_path !== null &&
+		add_put_item(menu, app, settings.structureKey, index, clipboard, parent_path, t('menu.put_below'), file.path);
+	if (put_here || put_top || put_below) menu.addSeparator();
 	if (entry.command !== null) {
 		add_open_item(menu, app, file, t('menu.open_note'));
 		menu.addSeparator();
@@ -171,7 +179,12 @@ export function show_entry_menu(
 	add_trash_item(menu, app, settings, file);
 	menu.addSeparator();
 	if (show_more) {
-		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, entry.command !== null);
+		// On mobile the menu stays open after "Move up"/"Move down", so an entry moves several steps quickly.
+		const reopen = Platform.isMobile
+			? (next: string[]) =>
+					show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, true, next)
+			: null;
+		add_more_items(menu, app, settings, index, clipboard, file, parent_path, toggle_subtree, entry.command !== null, order, reopen);
 	} else {
 		menu.addItem((item) =>
 			item

@@ -46,6 +46,23 @@ describe('put_request', () => {
 		expect(put_request(index, { path: 'a', from: 'p', copy: false }, 'm')).toBeNull();
 	});
 
+	it('puts below an entry of the target folder', () => {
+		expect(put_request(index, { path: 'n', from: null, copy: false }, 'p', 'a')?.anchor).toEqual({
+			path: 'a',
+			after: true,
+		});
+	});
+
+	it('reorders within the same folder only when moving', () => {
+		expect(put_request(index, { path: 'a', from: 'p', copy: false }, 'p', 'o')?.to).toBe('p');
+		expect(put_request(index, { path: 'a', from: 'p', copy: true }, 'p', 'o')).toBeNull();
+		expect(put_request(index, { path: 'a', from: 'p', copy: false }, 'm', 'a')).toBeNull();
+	});
+
+	it('refuses to put an entry below itself', () => {
+		expect(put_request(index, { path: 'o', from: 'p', copy: false }, 'p', 'o')).toBeNull();
+	});
+
 	it('puts into the orphans only when moving out of a folder', () => {
 		expect(put_request(index, { path: 'a', from: 'p', copy: false }, null)?.to).toBeNull();
 		expect(put_request(index, { path: 'a', from: 'p', copy: true }, null)).toBeNull();

@@ -29,7 +29,13 @@ export function add_unfile_item(
 	);
 }
 
-/** "Move up" and "Move down"; only for entries inside a folder. */
+/** Reorder moves run one after another, so quick taps build on the file state of the previous move. */
+let reorder_queue: Promise<void> = Promise.resolve();
+
+/**
+ * "Move up" and "Move down"; only for entries inside a folder. `order` overrides the sibling order
+ * of the (possibly stale) index; `on_moved` gets the new order right after a move is queued.
+ */
 export function add_reorder_items(
 	menu: Menu,
 	app: App,
@@ -37,32 +43,41 @@ export function add_reorder_items(
 	index: StructureIndex,
 	path: string,
 	parent: string | null,
+	order: readonly string[] | null = null,
+	on_moved: ((order: string[]) => void) | null = null,
 ): void {
 	if (parent === null) return;
-	const move = mover(app, key, index, path, parent);
-	const siblings = (index.children.get(parent) ?? []).flatMap((child) =>
-		child.path === null || is_trashed(index, child.path) ? [] : [child.path],
-	);
+	const siblings =
+		order ??
+		(index.children.get(parent) ?? []).flatMap((child) =>
+			child.path === null || is_trashed(index, child.path) ? [] : [child.path],
+		);
 	const position = siblings.indexOf(path);
-	const above = siblings[position - 1];
-	const below = siblings[position + 1];
+	const reorder = (neighbor: number, after: boolean) => {
+		const anchor = siblings[neighbor];
+		if (anchor === undefined) return;
+		const request = { path, from: parent, to: parent, anchor: { path: anchor, after }, copy: false };
+		reorder_queue = reorder_queue
+			.then(() => move_entry(app, key, index, request))
+			.catch((error) => console.error('MOC Tree: reorder failed', error));
+		const next = [...siblings];
+		next[neighbor] = path;
+		next[position] = anchor;
+		on_moved?.(next);
+	};
 	menu.addItem((item) =>
 		item
 			.setTitle(t('menu.move_up'))
 			.setIcon('arrow-up')
-			.setDisabled(above === undefined)
-			.onClick(() => {
-				if (above !== undefined) move({ to: parent, anchor: { path: above, after: false }, copy: false });
-			}),
+			.setDisabled(position <= 0)
+			.onClick(() => reorder(position - 1, false)),
 	);
 	menu.addItem((item) =>
 		item
 			.setTitle(t('menu.move_down'))
 			.setIcon('arrow-down')
-			.setDisabled(below === undefined)
-			.onClick(() => {
-				if (below !== undefined) move({ to: parent, anchor: { path: below, after: true }, copy: false });
-			}),
+			.setDisabled(position < 0 || position >= siblings.length - 1)
+			.onClick(() => reorder(position + 1, true)),
 	);
 }
 
@@ -85,7 +100,8 @@ export function add_pick_items(menu: Menu, clipboard: TreeClipboard, path: strin
 
 /**
  * "Put here" for the picked entry, into folder `to` (null = orphans); disabled where it cannot go.
- * Adds nothing and returns false while no entry is picked. `title` replaces the item text.
+ * With `below`, right after that entry of `to` ("Put below"). Adds nothing and returns false while
+ * no entry is picked. `title` replaces the item text.
  */
 export function add_put_item(
 	menu: Menu,
@@ -95,14 +111,15 @@ export function add_put_item(
 	clipboard: TreeClipboard,
 	to: string | null,
 	title = t('menu.put_here'),
+	below: string | null = null,
 ): boolean {
 	const pending = clipboard.pending;
 	if (!pending) return false;
-	const request = put_request(index, pending, to);
+	const request = put_request(index, pending, to, below);
 	menu.addItem((item) =>
 		item
 			.setTitle(createFragment((el) => el.createSpan({ cls: 'moc-tree-menu-accent', text: title })))
-			.setIcon('clipboard-paste')
+			.setIcon(below === null ? 'clipboard-paste' : 'arrow-down-to-line')
 			.setDisabled(request === null)
 			.onClick(() => {
 				if (!request) return;
