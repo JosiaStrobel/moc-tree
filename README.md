@@ -4,6 +4,8 @@ Structure your notes without folders. Folder notes (MOCs, "maps of content") lis
 
 Works on desktop and mobile (phone and tablet, touch and pen). Fully offline, no network access.
 
+![Structure sidebar with colored branches, an embedded folder and the context menu](docs/images/tree.png)
+
 ## Why
 
 Real folders force every note into exactly one place, and renaming or moving files breaks things in other tools. MOC Tree keeps the files flat (for example with timestamp file names) and puts the structure into the notes themselves:
@@ -69,6 +71,9 @@ MOC Tree manages the notes in the **Folder for new notes** (default `Zettel`) an
 - Several words in any order; `"quoted words"` must appear together. Case and accents don't matter.
 - With fewer than 10 hits, similar hits are added (other word forms, small typos) and marked.
 - The toolbar switch **Also search note text** includes the note text and shows where the words were found.
+- **Search in folder** (context menu of a folder) limits the search to that branch or folder; the line **In: …** below the search field shows the scope, ✕ removes it.
+
+![Search limited to a folder, with a hit in the note text](docs/images/search.png)
 
 ### Filing and reordering
 

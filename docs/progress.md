@@ -34,7 +34,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
 3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. README: Screenshots ergänzen (Text fertig, englisch), danach Version 0.2.0
+4. Veröffentlichen: Version 0.2.0 (Tag pushen → Release-Workflow), per BRAT testen, dann PR an `obsidianmd/obsidian-releases`; danach Abschnitt Installation im README
 
 ## Offene Punkte und Ideen
 
@@ -56,6 +56,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - Ältere Testnotizen mit Strich oder Buchstaben-Suffix im Dateinamen bleiben gültig; der Dateiname ist für die Struktur egal
 
 ## Notizen zur letzten Sitzung
+
+- 2026-12-22 (3): Screenshots ins README (`docs/images/tree.png`, `search.png`), dazu Punkt „Search in folder“ im Abschnitt Search. Standard-Ablageordner bleibt `Zettel` (auch im Englischen bekannt, nur ein Vorschlag; siehe Konzept).
 
 - 2026-12-22 (3): Sprung zur Fundstelle (Konzept 9, 9e): Klick auf einen Text-Treffer oder ins Feld mit der Fundstelle öffnet die Notiz dort, im Editor ist der Bereich ausgewählt (`src/text_hit.ts`: Rückrechnung auf die Rohdatei, `text_hit_span` in `text_search.ts`; `src/open_text_hit.ts`). Build, Lint, Tests ok; in Obsidian und am Handy getestet.
 
