@@ -1,6 +1,6 @@
 {
 	"name": "moc-tree",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Structure notes without folders: MOC notes with a children list form a tree in the sidebar.",
 	"main": "main.js",
 	"type": "module",
