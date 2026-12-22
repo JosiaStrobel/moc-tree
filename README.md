@@ -18,6 +18,8 @@ Real folders force every note into exactly one place, and renaming or moving fil
 - **Sync-friendly.** Moving a note changes only two lines in two folder notes. Notes themselves are never touched when you rearrange the tree.
 - **Hardly any real folders.** One folder for all notes is enough; the structure lives in the folder notes.
 
+![The files themselves: one flat folder with timestamp names. The tree above is built from them.](docs/images/files.png)
+
 ## How it works
 
 A managed note has a title, and its aliases contain the title (plus any further names you like):
