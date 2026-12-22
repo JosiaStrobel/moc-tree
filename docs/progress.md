@@ -34,7 +34,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
 3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. Veröffentlichen: Tag `0.2.0` gepusht (Release-Workflow erstellt einen Draft); offen: Draft auf GitHub prüfen und „Publish release“, per BRAT testen, dann PR an `obsidianmd/obsidian-releases`; danach Abschnitt Installation im README
+4. Veröffentlichen: Release 0.2.0 auf GitHub veröffentlicht, per BRAT getestet (ok). Offen: Einreichen über https://community.obsidian.md (neues Verfahren, kein PR an `obsidianmd/obsidian-releases` mehr; automatische Prüfung, Korrekturen nur per neuem Release mit höherer Version); danach Abschnitt Installation im README
 
 ## Offene Punkte und Ideen
 
@@ -56,6 +56,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - Ältere Testnotizen mit Strich oder Buchstaben-Suffix im Dateinamen bleiben gültig; der Dateiname ist für die Struktur egal
 
 ## Notizen zur letzten Sitzung
+
+- 2026-12-22 (5): Release 0.2.0 veröffentlicht und per BRAT getestet; Einreichen jetzt über community.obsidian.md (Eintrag angelegt, automatische Prüfung läuft). Seitenleiste „Struktur“ öffnet sich beim Einschalten des Plugins (`onUserEnable` in `src/main.ts`, Konzept 5); am PC getestet, kommt mit 0.2.1.
 
 - 2026-12-22 (4): Release 0.2.0 vorbereitet: `LICENSE` auf den eigenen Namen (0-BSD bleibt), `version-bump.mjs` schreibt mit abschließendem Zeilenumbruch, Release-Workflow auf `actions/checkout@v7` / `setup-node@v7`. Version per `npm version 0.2.0`, Tag gepusht.
 

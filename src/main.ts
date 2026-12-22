@@ -32,6 +32,11 @@ export default class MainPlugin extends Plugin {
 	/** Public API for other plugins, e.g. `app.plugins.getPlugin('moc-tree')?.api`. */
 	api: MocTreeApi = create_api(this.app, () => this.settings);
 
+	/** Show the tree when the user turns the plugin on (not on every app start). */
+	onUserEnable(): void {
+		this.app.workspace.onLayoutReady(() => void open_structure_view(this.app));
+	}
+
 	async onload(): Promise<void> {
 		set_language(getLanguage());
 		await this.load_settings();

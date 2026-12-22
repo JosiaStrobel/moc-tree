@@ -76,6 +76,7 @@ Das MVP besteht aus einem Befehl für neue Notizen und einer Seitenleiste mit Ba
 4b. **Links per Titel einfügen:** `@@` im Editor öffnet Vorschläge, die verwaltete Notizen nach Titel und Aliassen suchen (Groß-/Kleinschreibung und Akzente egal) und `[[Dateiname]]` ohne Anzeigetext einfügen. Obsidians `[[`-Vorschläge bleiben unverändert, für bewusst feste Anzeigetexte.
 4c. **Titel ändern:** Im Kontextmenü der Seitenleiste und im Dateimenü (Explorer, Tab) verwalteter Notizen; ändert `title` und `aliases` in einem Schreibvorgang. Der Dateiname bleibt; Obsidians „Umbenennen“ ändert weiterhin nur den Dateinamen.
 5. **Seitenleiste „Struktur“:**
+   - Öffnet sich in der linken Seitenleiste, wenn der Nutzer das Plugin einschaltet (`onUserEnable`, ergänzt 2026-12-22), nicht bei jedem Start; danach merkt sich Obsidian das Layout
    - Baum aus den `children`-Listen, Ordner und Notizen mit Titel; MOCs ohne Eltern bilden die oberste Ebene
    - Bereich „Waisen“ mit allen verwalteten normalen Notizen (keine MOCs), die vom Baum aus nicht erreichbar sind, also in keiner `children`-Liste stehen oder nur in einer nicht eingeordneten MOC außerhalb der freigegebenen Ordner
    - Symbol bei Notizen in mehreren Ordnern, Markierung bei Notizen außerhalb der freigegebenen Ordner
