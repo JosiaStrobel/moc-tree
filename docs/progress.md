@@ -33,7 +33,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
 3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. README mit Nutzeranleitung, danach Version 0.2.0
+4. README: Screenshots ergänzen (Text fertig, englisch), danach Version 0.2.0
 
 ## Offene Punkte und Ideen
 
@@ -56,8 +56,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
+- 2026-12-22 (2): README für die Veröffentlichung auf Englisch neu geschrieben (Nutzeranleitung, Properties, Strukturdatei für KI-Werkzeuge, API); die deutschen Abschnitte (Entwicklung, KI-Baustein) sind ersetzt, der Hinweis für KI steht im Skill `josias-notes`. Globale Regel: README von Obsidian-Plugins englisch, `docs/` deutsch. Offen vor einer Veröffentlichung: Screenshots, evtl. englischer Standard-Ablageordner statt `Zettel`, Abschnitt Installation erst nach Aufnahme in den Katalog (bis dahin BRAT).
+
 - 2026-12-22: Textsuche liefert weniger Treffer (Konzept 9, „Weniger Treffer“): kurze Wörter (≤ 3 Buchstaben) nur als ganzes Wort, Suchwörter im Text höchstens 12 Wörter auseinander (`NEAR_WORDS`), Rückfall auf verteilte Treffer, wenn keine nahen; Fundstelle an der nahen Stelle (`src/text_search.ts`: `term_positions`, `near_start`). Im echten Vault ergab „Gott sei du mein Gott“ vorher 388 Notizen, mit der Regel nach Abschätzung etwa 5. Build, Lint, Tests ok; in Obsidian getestet. Danach: Schalter der Textsuche in die Symbolleiste (neben dem Suchfeld war er am Handy halb verdeckt), Knopf „Struktur prüfen“ entfernt (nur noch Befehl); am Handy getestet. Testnotizen in PluginDev unter „Textsuche-Test“ (`Zettel/20261222143000*.md`), mit „Auch im Text suchen“ erwartet (andere Notizen, z. B. Journal, können zusätzlich passen): `Gott sei du mein Gott` und `gott sei du` → „Nah: Psalm“, nicht „Kurze Wörter“; `Gott durch` → „Kurze Wörter“; `Lindenblüte Mühlrad` → „Weit: verteilt“ (Rückfall); `treu Herz` → „Nah: Psalm“, nicht „Weit: verteilt“; `Morgengebet früh` → „Morgengebet“ (Titel plus Text).
 
 - 2026-12-08 (7): Kontextmenü im Baum mit Untermenüs „New“, „Change“, „Move“, „Open“ (bei Dateien zusätzlich „Show“), „More …“ entfällt (Konzept 6b). „Put …“ und „Open note“ bleiben oben. Nach „Move up“/„Move down“ öffnen sich Menü und „Move“-Untermenü wieder, jetzt auch am Desktop (`src/menu_submenus.ts`, `open_submenu` sucht die interne Methode zur Laufzeit, Rückfall: nur Hauptmenü). „Trash“ statt „Move to trash“ (nur im Baum). Bei Dateien im Baum Rename/Delete unter „Change“; Reihenfolge im „Open“-Untermenü jetzt Open, new tab, new window (auch im Bereich „Ordner“). Build, Lint, Tests ok; in Obsidian und auf dem Tablet getestet („Move“-Untermenü bleibt offen). Danach: Zeile mit offenem Kontextmenü durchgezogen in Akzentfarbe umrandet, bleibt beim Verschieben markiert (`TreeEntries.mark_menu_row`); in Obsidian und auf dem Tablet getestet.
-
-- 2026-12-08 (6): Datei-Aktionen im Kontextmenü von Dateien (Bereich „Ordner“, Einbettungen, andere Dateien im Baum): Umbenennen (`src/rename_file_modal.ts`), Löschen (nutzt `delete_note`, entfernt auch aus Ordnerlisten), dazu Obsidians Dateimenü per `file-menu`-Event (Standard-App, Dateimanager, Pfad kopieren, „Transcribe“ von voice-notes …) ohne „Move file to“ und „Bookmark“ (erkannt am Symbol, `src/file_actions.ts`); eigener Dateimenü-Handler ignoriert Quelle `moc-tree`. In Obsidian getestet. Danach: Untermenüs „Open“ (Open, new window, new tab, default app) und „Show“ (Reveal in navigation, system explorer, Copy path), Einträge aus dem Event werden gesammelt und einsortiert. Untermenüs in Obsidian getestet; „Reveal file in navigation“ kommt jetzt von Obsidian (eigener nur als Rückfall), in Obsidian getestet.
