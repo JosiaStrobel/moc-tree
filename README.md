@@ -14,7 +14,9 @@ Real folders force every note into exactly one place, and renaming or moving fil
 - **Several parents.** A note can be filed in more than one folder, each with its own position.
 - **Order you choose.** Entries appear in the order of the `children` list, not alphabetically.
 - **Structure vs. links.** Links in `children` form the tree; links in the note text are cross-references. Both are real Obsidian links, so the graph view, backlinks and renaming work as usual.
+- **Stable file names.** Notes keep their file name (for example a timestamp) for good; the title lives in a property. Renaming a title or moving a note never renames or moves a file, so sync tools see fewer changes and fewer conflicts.
 - **Sync-friendly.** Moving a note changes only two lines in two folder notes. Notes themselves are never touched when you rearrange the tree.
+- **Hardly any real folders.** One folder for all notes is enough; the structure lives in the folder notes.
 
 ## How it works
 
@@ -55,6 +57,7 @@ In Obsidian, open **Settings → Community plugins → Browse**, search for **MO
 3. Open the sidebar with the command **Open structure**.
 4. Create notes with the commands **New note** and **New folder note**, or with **New note here** / **New folder note here** in the context menu of a folder in the tree.
 5. Existing notes without a title: run **Add missing titles**. It proposes the first heading or the file name for each note; you check the list, then the titles are added.
+6. Recommended: install the community plugin "Front Matter Title" (property `title`), so tabs, graph view and quick switcher show titles instead of file names.
 
 ## Features
 
