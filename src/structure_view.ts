@@ -1,7 +1,6 @@
 import { debounce, ItemView, type Menu, Notice, Platform, type TAbstractFile, type TFile, type WorkspaceLeaf } from 'obsidian';
 import { add_file_actions } from './file_actions';
 import { color_class } from './branch_color';
-import { check_structure } from './check_structure';
 import { position_key } from './expand_state';
 import { ExpandStore } from './expand_store';
 import { SearchBar } from './search_bar';
@@ -115,7 +114,7 @@ export class StructureView extends ItemView {
 		this.contentEl.empty();
 		this.contentEl.addClass('moc-tree-view');
 		const header = this.contentEl.createDiv({ cls: 'moc-tree-header' });
-		render_toolbar(header, [
+		const toolbar = render_toolbar(header, [
 			{
 				icon: 'locate-fixed',
 				label: t('command.reveal_active'),
@@ -125,14 +124,9 @@ export class StructureView extends ItemView {
 				},
 			},
 			{ icon: 'chevrons-down-up', label: t('view.collapse_all'), action: () => this.collapse_all() },
-			{
-				icon: 'shield-check',
-				label: t('command.check_structure'),
-				action: () => void check_structure(this.app, this.store, this.get_settings().structureKey),
-			},
 		]);
 		this.addChild(this.text_index);
-		this.search = new SearchBar(header, this.app, this.text_index, () => this.render());
+		this.search = new SearchBar(header, toolbar, this.app, this.text_index, () => this.render());
 		this.register(
 			this.text_index.on_change(() => {
 				if (this.search?.text_search && this.search.query.trim() !== '') this.render();

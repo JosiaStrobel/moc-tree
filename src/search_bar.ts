@@ -8,7 +8,10 @@ import type { TextIndex } from './text_index';
 /** Local storage key (per device and vault) for the search options. */
 const SEARCH_OPTIONS_KEY = 'moc-tree-search-options';
 
-/** Search field and text search switch; `on_change` runs after the query or the switch changed. */
+/**
+ * Search field and text search switch (in the toolbar above, where it has room also on phones);
+ * `on_change` runs after the query or the switch changed.
+ */
 export class SearchBar {
 	query = '';
 	private readonly search: SearchComponent;
@@ -17,6 +20,7 @@ export class SearchBar {
 
 	constructor(
 		parent_el: HTMLElement,
+		toolbar_el: HTMLElement,
 		private readonly app: App,
 		private readonly text_index: TextIndex,
 		private readonly on_change: () => void,
@@ -27,7 +31,7 @@ export class SearchBar {
 			this.query = value;
 			this.on_change();
 		});
-		this.toggle_el = row.createDiv({ cls: 'clickable-icon moc-tree-text-toggle' });
+		this.toggle_el = toolbar_el.createDiv({ cls: 'clickable-icon nav-action-button moc-tree-text-toggle' });
 		setIcon(this.toggle_el, 'file-text');
 		this.toggle_el.addEventListener('click', () => this.set_text_search(!this.options.textSearch));
 		this.update_toggle();
