@@ -2,7 +2,8 @@
  * Search in note text (no Obsidian dependency): same syntax as the title search, exact matches
  * only. A note is a text hit if every term occurs in its title, aliases or text and at least one
  * only in the text; snippets show where. Punctuation counts as a word gap (as in bible-annotating),
- * so `"herr mein gott"` finds "Herr, mein Gott".
+ * so `"herr mein gott"` finds "Herr, mein Gott". Short words count only as whole words, and the
+ * terms in the text must stand close together; only without such notes do spread ones count.
  */
 import { fold, fold_indexed, type FoldedText } from './search_query';
 
@@ -24,6 +25,11 @@ export interface TextSnippet {
 /** Characters shown before the first hit and in total. */
 const BEFORE_CHARS = 40;
 const SNIPPET_CHARS = 160;
+
+/** Search words of at most this many letters match only whole words (`du` not in `durch`). */
+export const SHORT_WORD = 3;
+/** Terms in the text count as close if their starts are at most this many words apart. */
+export const NEAR_WORDS = 12;
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 const NON_WORDS = /[^\p{L}\p{N}]+/gu;
@@ -65,6 +71,75 @@ function word_terms(terms: readonly string[]): string[] {
 	return [...new Set(terms.map(word_term).filter((term) => term !== ''))];
 }
 
+/** Start indices of a term in a word-folded text; a short single word only as a whole word. */
+export function term_positions(folded: string, term: string): number[] {
+	const whole = term.length <= SHORT_WORD && !term.includes(' ');
+	const found: number[] = [];
+	for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + 1)) {
+		const after = i + term.length;
+		if (whole && ((i > 0 && folded[i - 1] !== ' ') || (after < folded.length && folded[after] !== ' '))) continue;
+		found.push(i);
+	}
+	return found;
+}
+
+/**
+ * Start of the shortest stretch of a word-folded text holding one position of every term
+ * (`positions` per term, each ascending), or null if it spans more than NEAR_WORDS words.
+ */
+export function near_start(folded: string, positions: readonly (readonly number[])[]): number | null {
+	if (positions.length === 0) return null;
+	const hits = positions
+		.flatMap((list, term) => list.map((at) => ({ at, term, word: 0 })))
+		.sort((a, b) => a.at - b.at);
+	// Word number of each hit: spaces before it.
+	let words = 0;
+	let scanned = 0;
+	for (const hit of hits) {
+		for (; scanned < hit.at; scanned++) if (folded[scanned] === ' ') words++;
+		hit.word = words;
+	}
+	// Sliding window over the hits until every term is inside.
+	const count = new Array<number>(positions.length).fill(0);
+	let covered = 0;
+	let left = 0;
+	let best: { span: number; at: number } | null = null;
+	for (const hit of hits) {
+		const before = count[hit.term]!;
+		count[hit.term] = before + 1;
+		if (before === 0) covered++;
+		while (covered === positions.length) {
+			const first = hits[left++]!;
+			const span = hit.word - first.word;
+			if (best === null || span < best.span) best = { span, at: first.at };
+			const rest = count[first.term]! - 1;
+			count[first.term] = rest;
+			if (rest === 0) covered--;
+		}
+	}
+	return best !== null && best.span <= NEAR_WORDS ? best.at : null;
+}
+
+/** How a note fits the terms: text terms close together, only spread, or not at all. */
+type TextFit = 'near' | 'spread' | null;
+
+/** Fit of one note; terms missing in the text must occur in `names` (folded title and aliases). */
+function text_fit(doc: TextDoc, terms: readonly string[], names: () => readonly string[]): TextFit {
+	const in_text: number[][] = [];
+	const rest: string[] = [];
+	for (const term of terms) {
+		const positions = term_positions(doc.folded, term);
+		if (positions.length > 0) in_text.push(positions);
+		else rest.push(term);
+	}
+	if (in_text.length === 0) return null;
+	if (rest.length > 0) {
+		const folded_names = names().map(word_term);
+		if (!rest.every((term) => folded_names.some((name) => term_positions(name, term).length > 0))) return null;
+	}
+	return near_start(doc.folded, in_text) !== null ? 'near' : 'spread';
+}
+
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 /** Note text without the frontmatter block. */
@@ -79,8 +154,9 @@ export function text_doc(path: string, raw: string): TextDoc {
 }
 
 /**
- * Paths of notes found through their text, in the order of `docs`, at most `limit`. `names` gives
- * the folded title and aliases per path; paths in `skip` (title hits, trashed notes) are left out.
+ * Paths of notes found through their text, in the order of `docs`, at most `limit`: those with the
+ * text terms close together, or, if there are none, those with them anywhere. `names` gives the
+ * folded title and aliases per path; paths in `skip` (title hits, trashed notes) are left out.
  */
 export function search_texts(
 	docs: Iterable<TextDoc>,
@@ -91,35 +167,33 @@ export function search_texts(
 ): string[] {
 	const terms = word_terms(query_terms);
 	if (terms.length === 0) return [];
-	const hits: string[] = [];
+	const near: string[] = [];
+	const spread: string[] = [];
 	for (const doc of docs) {
-		if (hits.length >= limit) break;
+		if (near.length >= limit) break;
 		if (skip.has(doc.path)) continue;
-		const in_text = terms.filter((term) => doc.folded.includes(term));
-		if (in_text.length === 0) continue;
-		if (in_text.length < terms.length) {
-			const folded_names = names(doc.path).map(word_term);
-			const rest = terms.filter((term) => !in_text.includes(term));
-			if (!rest.every((term) => folded_names.some((name) => name.includes(term)))) continue;
-		}
-		hits.push(doc.path);
+		const fit = text_fit(doc, terms, () => names(doc.path));
+		if (fit === 'near') near.push(doc.path);
+		else if (fit === 'spread' && spread.length < limit) spread.push(doc.path);
 	}
-	return hits;
+	return near.length > 0 ? near : spread;
 }
 
-/** Snippet of a prepared text around the earliest term, or null if none occurs. */
+/** Snippet of a prepared text where the terms stand close together (else the earliest), or null. */
 export function text_snippet(text: string, query_terms: readonly string[]): TextSnippet | null {
 	const terms = word_terms(query_terms);
 	const { folded, start, end } = word_fold(text);
 	const ranges: [number, number][] = [];
+	const in_text: number[][] = [];
 	for (const term of terms) {
-		for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + term.length)) {
-			ranges.push([start[i]!, end[i + term.length - 1]!]);
-		}
+		const positions = term_positions(folded, term);
+		if (positions.length > 0) in_text.push(positions);
+		for (const i of positions) ranges.push([start[i]!, end[i + term.length - 1]!]);
 	}
 	if (ranges.length === 0) return null;
 	ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-	const first = ranges[0]![0];
+	const near = near_start(folded, in_text);
+	const first = near !== null ? start[near]! : ranges[0]![0];
 	let from = Math.max(0, first - BEFORE_CHARS);
 	if (from > 0) {
 		// Start at a word start.

@@ -114,3 +114,5 @@ _Archiv: abgeschlossene Schritte und ältere Sitzungsnotizen, chronologisch. Wir
 - 2026-12-07: Verknüpfungen zu Ansichten im Konzept abgestimmt (Punkt 8, `moc-command`, Befehl „Neue Verknüpfung“): ersetzt Ribbon-Icons themenbezogener Plugins durch Einträge an passender Stelle im Baum. Offen: Regel „ein Ribbon-Icon pro Plugin“ für die globale Vorlage und bible-annotating (4 Icons).
 
 - 2026-12-04: Regel „Feld- und Wertnamen auf Englisch“ geprüft: Felder (`children`, `title`, `aliases`, `tags`, `moc-color`) passten schon; Standard des Papierkorb-Tags von `papierkorb` auf `trash` geändert (gespeicherte Einstellung bleibt). Test-Vault umgestellt und in Obsidian getestet; echter Vault nutzte schon `trash`, keine Umstellung nötig.
+
+- 2026-12-08 (5): „Also file in“ und Ziehen für alle Dateien im Bereich „Ordner“ und in eingebetteten Ordnern (auch PDF, Bild, Audio). Im Index `attachment` (Dateiname mit Endung, keine Markierungen „kein Titel“/„außerhalb“, nicht in der Textsuche), Symbol nach Dateityp (`src/attachment_icon.ts`), Kontextmenü ohne Titel, Umwandeln, Papierkorb. In Obsidian getestet.

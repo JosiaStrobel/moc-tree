@@ -25,7 +25,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] Start-MOC für eine feste Reihenfolge der obersten Ebene (6h, Settings-Schema 8, auch „Start-Ordner-Notiz anlegen“; in Obsidian getestet)
 - [x] Farbakzent für Zweige (7a–7c, `moc-color`; in Obsidian getestet)
 - [x] Verknüpfungen zu Ansichten (8a–8d, `moc-command`; in Obsidian getestet)
-- [x] Suche erweitert (9a–9d: Wörter und Wortgruppen, ähnliche Treffer, Suche im Notiztext mit Fundstelle; in Obsidian getestet)
+- [x] Suche erweitert (9a–9d: Wörter und Wortgruppen, ähnliche Treffer, Suche im Notiztext mit Fundstelle, Nähe-Regel; in Obsidian getestet)
 - [x] Eingebettete Ordner (10a–10d, `moc-folder`; in Obsidian getestet)
 
 ## Nächste Schritte
@@ -56,8 +56,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
+- 2026-12-22: Textsuche liefert weniger Treffer (Konzept 9, „Weniger Treffer“): kurze Wörter (≤ 3 Buchstaben) nur als ganzes Wort, Suchwörter im Text höchstens 12 Wörter auseinander (`NEAR_WORDS`), Rückfall auf verteilte Treffer, wenn keine nahen; Fundstelle an der nahen Stelle (`src/text_search.ts`: `term_positions`, `near_start`). Im echten Vault ergab „Gott sei du mein Gott“ vorher 388 Notizen, mit der Regel nach Abschätzung etwa 5. Build, Lint, Tests ok; in Obsidian getestet. Testnotizen in PluginDev unter „Textsuche-Test“ (`Zettel/20261222143000*.md`), mit „Auch im Text suchen“ erwartet (andere Notizen, z. B. Journal, können zusätzlich passen): `Gott sei du mein Gott` und `gott sei du` → „Nah: Psalm“, nicht „Kurze Wörter“; `Gott durch` → „Kurze Wörter“; `Lindenblüte Mühlrad` → „Weit: verteilt“ (Rückfall); `treu Herz` → „Nah: Psalm“, nicht „Weit: verteilt“; `Morgengebet früh` → „Morgengebet“ (Titel plus Text).
+
 - 2026-12-08 (7): Kontextmenü im Baum mit Untermenüs „New“, „Change“, „Move“, „Open“ (bei Dateien zusätzlich „Show“), „More …“ entfällt (Konzept 6b). „Put …“ und „Open note“ bleiben oben. Nach „Move up“/„Move down“ öffnen sich Menü und „Move“-Untermenü wieder, jetzt auch am Desktop (`src/menu_submenus.ts`, `open_submenu` sucht die interne Methode zur Laufzeit, Rückfall: nur Hauptmenü). „Trash“ statt „Move to trash“ (nur im Baum). Bei Dateien im Baum Rename/Delete unter „Change“; Reihenfolge im „Open“-Untermenü jetzt Open, new tab, new window (auch im Bereich „Ordner“). Build, Lint, Tests ok; in Obsidian und auf dem Tablet getestet („Move“-Untermenü bleibt offen). Danach: Zeile mit offenem Kontextmenü durchgezogen in Akzentfarbe umrandet, bleibt beim Verschieben markiert (`TreeEntries.mark_menu_row`); in Obsidian und auf dem Tablet getestet.
 
 - 2026-12-08 (6): Datei-Aktionen im Kontextmenü von Dateien (Bereich „Ordner“, Einbettungen, andere Dateien im Baum): Umbenennen (`src/rename_file_modal.ts`), Löschen (nutzt `delete_note`, entfernt auch aus Ordnerlisten), dazu Obsidians Dateimenü per `file-menu`-Event (Standard-App, Dateimanager, Pfad kopieren, „Transcribe“ von voice-notes …) ohne „Move file to“ und „Bookmark“ (erkannt am Symbol, `src/file_actions.ts`); eigener Dateimenü-Handler ignoriert Quelle `moc-tree`. In Obsidian getestet. Danach: Untermenüs „Open“ (Open, new window, new tab, default app) und „Show“ (Reveal in navigation, system explorer, Copy path), Einträge aus dem Event werden gesammelt und einsortiert. Untermenüs in Obsidian getestet; „Reveal file in navigation“ kommt jetzt von Obsidian (eigener nur als Rückfall), in Obsidian getestet.
-
-- 2026-12-08 (5): „Also file in“ und Ziehen für alle Dateien im Bereich „Ordner“ und in eingebetteten Ordnern (auch PDF, Bild, Audio). Im Index `attachment` (Dateiname mit Endung, keine Markierungen „kein Titel“/„außerhalb“, nicht in der Textsuche), Symbol nach Dateityp (`src/attachment_icon.ts`), Kontextmenü ohne Titel, Umwandeln, Papierkorb. In Obsidian getestet.
