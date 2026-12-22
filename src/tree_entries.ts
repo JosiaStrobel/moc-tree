@@ -12,6 +12,7 @@ import { embed_problem_text, type EmbedView } from './tree_embeds';
 import type { FolderNode } from './folder_tree';
 import { render_folder_children } from './tree_folders';
 import type { TreeDrag } from './tree_drag';
+import { open_text_hit } from './open_text_hit';
 import { text_snippet, type TextDoc } from './text_search';
 import { is_hit, type SearchFilter } from './tree_find';
 import { subtree_keys } from './tree_keys';
@@ -96,6 +97,9 @@ export class TreeEntries {
 		const depth = ancestors.length - (index.start !== null && ancestors[0] === index.start ? 1 : 0);
 		const children = entry.kind === 'moc' && path !== null ? child_entries(index, path, new Set(chain), in_trash) : [];
 		const text_hit = filter !== null && path !== null && filter.text.has(path);
+		// Text hits open at the place the terms stand.
+		const hit_terms = text_hit ? filter.terms : null;
+		const open = (event: MouseEvent) => this.open_entry(entry, event, hit_terms);
 		const snippet = () => {
 			const doc = path === null ? undefined : this.host.text_doc(path);
 			return doc && filter ? text_snippet(doc.text, filter.terms) : null;
@@ -110,7 +114,7 @@ export class TreeEntries {
 			is_open,
 			is_match: path !== null && (filter?.matches.has(path) ?? false),
 			is_similar: path !== null && (filter?.similar.has(path) ?? false),
-			on_text_marker: text_hit ? () => this.snippet.toggle(row_ref(), snippet) : null,
+			on_text_marker: text_hit ? () => this.snippet.toggle(row_ref(), snippet, open) : null,
 			child_count: embed?.tree ? embed.tree.file_count : children.length,
 			shortcut: entry.command === null ? null : shortcut_state(app, entry.command),
 			embed_problem: embed?.problem ?? null,
@@ -119,14 +123,14 @@ export class TreeEntries {
 		if (key !== null && key === this.menu_key) this.set_menu_row(row);
 		if (text_hit) {
 			row.addEventListener('pointerenter', (event) => {
-				if (event.pointerType === 'mouse') this.snippet.show(row, snippet(), false);
+				if (event.pointerType === 'mouse') this.snippet.show(row, snippet(), false, open);
 			});
 			row.addEventListener('pointerleave', (event) => {
 				if (event.pointerType === 'mouse') this.snippet.hover_end(row, event.relatedTarget);
 			});
 		}
 		if (expandable && path !== null && index.notes.get(path)?.has_body) {
-			add_note_half(row, t('view.open_folder_note'), (event) => this.open_entry(entry, event));
+			add_note_half(row, t('view.open_folder_note'), open);
 		}
 		if (!in_trash) drag?.attach_row(row, entry, parent, is_open ? (children[0]?.path ?? null) : null);
 		const pending = clipboard.pending;
@@ -135,11 +139,11 @@ export class TreeEntries {
 			if (expandable) this.click_folder(index, ancestors, key, entry, event);
 			else if (embed?.problem) {
 				new Notice(embed.problem);
-				this.open_entry(entry, event);
+				open(event);
 			}
 			else if (entry.command !== null && !in_trash && !Keymap.isModEvent(event)) {
-				run_shortcut(app, entry.command, () => this.open_entry(entry, event));
-			} else this.open_entry(entry, event);
+				run_shortcut(app, entry.command, () => open(event));
+			} else open(event);
 		});
 		row.addEventListener('contextmenu', (event) => {
 			event.preventDefault();
@@ -219,14 +223,16 @@ export class TreeEntries {
 		this.host.rerender();
 	}
 
-	/** Open the note of a row; modifier click opens a new tab. */
-	private open_entry(entry: TreeEntry, event: MouseEvent): void {
+	/** Open the note of a row, at the hit if `hit_terms` are given; modifier click opens a new tab. */
+	private open_entry(entry: TreeEntry, event: MouseEvent, hit_terms: readonly string[] | null = null): void {
 		const app = this.host.app;
 		const file: TFile | null = entry.path === null ? null : app.vault.getFileByPath(entry.path);
 		if (!file) {
 			new Notice(t('view.marker.dead'));
 			return;
 		}
-		void app.workspace.getLeaf(Keymap.isModEvent(event)).openFile(file);
+		const new_tab = Keymap.isModEvent(event);
+		if (hit_terms) void open_text_hit(app, file, hit_terms, new_tab);
+		else void app.workspace.getLeaf(new_tab).openFile(file);
 	}
 }

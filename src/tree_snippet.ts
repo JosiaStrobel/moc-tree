@@ -1,7 +1,8 @@
 /**
  * Field under a tree row showing where the search terms occur in the note text. Opens on mouse
  * hover and stays while the mouse is on the row or the field (to read or select it), or pinned by
- * tapping the text marker (touch and pen have no hover); one at a time.
+ * tapping the text marker (touch and pen have no hover); one at a time. Clicking the field opens
+ * the note at the hit, unless text was selected in it.
  */
 import type { TextSnippet } from './text_search';
 
@@ -17,7 +18,7 @@ export class TreeSnippet {
 	private open: OpenSnippet | null = null;
 
 	/** Show the snippet under the row; a pinned field stays until closed or tapped elsewhere. */
-	show(row: HTMLElement, snippet: TextSnippet | null, pinned: boolean): void {
+	show(row: HTMLElement, snippet: TextSnippet | null, pinned: boolean, on_open: (event: MouseEvent) => void): void {
 		if (this.open?.row === row) {
 			this.open.pinned ||= pinned;
 			return;
@@ -36,6 +37,11 @@ export class TreeSnippet {
 		el.appendText(snippet.text.slice(at));
 		if (snippet.cut_end) el.appendText(' …');
 		row.insertAdjacentElement('afterend', el);
+		el.addEventListener('click', (event) => {
+			const selection = activeWindow.getSelection();
+			if (selection && !selection.isCollapsed && el.contains(selection.anchorNode)) return;
+			on_open(event);
+		});
 		el.addEventListener('pointerleave', (event) => {
 			if (event.pointerType === 'mouse') this.hover_end(row, event.relatedTarget);
 		});
@@ -54,9 +60,9 @@ export class TreeSnippet {
 	}
 
 	/** Pin the field of the row, or close it if already pinned. */
-	toggle(row: HTMLElement, snippet: () => TextSnippet | null): void {
+	toggle(row: HTMLElement, snippet: () => TextSnippet | null, on_open: (event: MouseEvent) => void): void {
 		if (this.open?.row === row && this.open.pinned) this.close();
-		else this.show(row, snippet(), true);
+		else this.show(row, snippet(), true, on_open);
 	}
 
 	/** Close the field after a tap outside it and outside its row. */

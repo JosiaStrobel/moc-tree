@@ -429,6 +429,7 @@
 	font-size: var(--font-ui-smaller);
 	line-height: var(--line-height-tight);
 	white-space: normal;
+	cursor: pointer;
 	overflow-wrap: anywhere;
 }
 

@@ -88,6 +88,14 @@ export function term_positions(folded: string, term: string): number[] {
  * (`positions` per term, each ascending), or null if it spans more than NEAR_WORDS words.
  */
 export function near_start(folded: string, positions: readonly (readonly number[])[]): number | null {
+	return near_window(folded, positions)?.at ?? null;
+}
+
+/** Like `near_start`, also with the start of the last term occurrence in the stretch. */
+export function near_window(
+	folded: string,
+	positions: readonly (readonly number[])[],
+): { at: number; last: number } | null {
 	if (positions.length === 0) return null;
 	const hits = positions
 		.flatMap((list, term) => list.map((at) => ({ at, term, word: 0 })))
@@ -103,7 +111,7 @@ export function near_start(folded: string, positions: readonly (readonly number[
 	const count = new Array<number>(positions.length).fill(0);
 	let covered = 0;
 	let left = 0;
-	let best: { span: number; at: number } | null = null;
+	let best: { span: number; at: number; last: number } | null = null;
 	for (const hit of hits) {
 		const before = count[hit.term]!;
 		count[hit.term] = before + 1;
@@ -111,13 +119,13 @@ export function near_start(folded: string, positions: readonly (readonly number[
 		while (covered === positions.length) {
 			const first = hits[left++]!;
 			const span = hit.word - first.word;
-			if (best === null || span < best.span) best = { span, at: first.at };
+			if (best === null || span < best.span) best = { span, at: first.at, last: hit.at };
 			const rest = count[first.term]! - 1;
 			count[first.term] = rest;
 			if (rest === 0) covered--;
 		}
 	}
-	return best !== null && best.span <= NEAR_WORDS ? best.at : null;
+	return best !== null && best.span <= NEAR_WORDS ? { at: best.at, last: best.last } : null;
 }
 
 /** How a note fits the terms: text terms close together, only spread, or not at all. */
@@ -179,8 +187,15 @@ export function search_texts(
 	return near.length > 0 ? near : spread;
 }
 
-/** Snippet of a prepared text where the terms stand close together (else the earliest), or null. */
-export function text_snippet(text: string, query_terms: readonly string[]): TextSnippet | null {
+/** Ranges of all term occurrences in a prepared text (sorted) and the stretch to show. */
+interface TextHits {
+	ranges: [number, number][];
+	/** Range from the first to the last term where they stand close, else the earliest term. */
+	span: [number, number];
+}
+
+/** Where the terms occur in a prepared text, or null if none does. */
+function text_hits(text: string, query_terms: readonly string[]): TextHits | null {
 	const terms = word_terms(query_terms);
 	const { folded, start, end } = word_fold(text);
 	const ranges: [number, number][] = [];
@@ -192,8 +207,25 @@ export function text_snippet(text: string, query_terms: readonly string[]): Text
 	}
 	if (ranges.length === 0) return null;
 	ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-	const near = near_start(folded, in_text);
-	const first = near !== null ? start[near]! : ranges[0]![0];
+	const near = near_window(folded, in_text);
+	if (near === null) return { ranges, span: ranges[0]! };
+	const from = start[near.at]!;
+	const last = start[near.last]!;
+	let to = from;
+	for (const [s, e] of ranges) if (s >= from && s <= last) to = Math.max(to, e);
+	return { ranges, span: [from, to] };
+}
+
+/** Range of the hit to jump to in a prepared text (see `TextHits.span`), or null. */
+export function text_hit_span(text: string, query_terms: readonly string[]): [number, number] | null {
+	return text_hits(text, query_terms)?.span ?? null;
+}
+
+/** Snippet of a prepared text where the terms stand close together (else the earliest), or null. */
+export function text_snippet(text: string, query_terms: readonly string[]): TextSnippet | null {
+	const hits = text_hits(text, query_terms);
+	if (!hits) return null;
+	const first = hits.span[0];
 	let from = Math.max(0, first - BEFORE_CHARS);
 	if (from > 0) {
 		// Start at a word start.
@@ -206,7 +238,7 @@ export function text_snippet(text: string, query_terms: readonly string[]): Text
 		to = space > first ? space : to;
 	}
 	const marks: [number, number][] = [];
-	for (const [s, e] of ranges) {
+	for (const [s, e] of hits.ranges) {
 		if (s < from || e > to) continue;
 		const last = marks[marks.length - 1];
 		// Overlapping terms form one mark.
