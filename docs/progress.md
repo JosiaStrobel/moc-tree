@@ -34,7 +34,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
 3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. Veröffentlichen: Version 0.2.0 (Tag pushen → Release-Workflow), per BRAT testen, dann PR an `obsidianmd/obsidian-releases`; danach Abschnitt Installation im README
+4. Veröffentlichen: Tag `0.2.0` gepusht (Release-Workflow erstellt einen Draft); offen: Draft auf GitHub prüfen und „Publish release“, per BRAT testen, dann PR an `obsidianmd/obsidian-releases`; danach Abschnitt Installation im README
 
 ## Offene Punkte und Ideen
 
@@ -56,6 +56,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - Ältere Testnotizen mit Strich oder Buchstaben-Suffix im Dateinamen bleiben gültig; der Dateiname ist für die Struktur egal
 
 ## Notizen zur letzten Sitzung
+
+- 2026-12-22 (4): Release 0.2.0 vorbereitet: `LICENSE` auf den eigenen Namen (0-BSD bleibt), `version-bump.mjs` schreibt mit abschließendem Zeilenumbruch, Release-Workflow auf `actions/checkout@v7` / `setup-node@v7`. Version per `npm version 0.2.0`, Tag gepusht.
 
 - 2026-12-22 (3): Screenshots ins README (`docs/images/tree.png`, `search.png`), dazu Punkt „Search in folder“ im Abschnitt Search. Standard-Ablageordner bleibt `Zettel` (auch im Englischen bekannt, nur ein Vorschlag; siehe Konzept).
 
