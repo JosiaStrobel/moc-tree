@@ -34,7 +34,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
 3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. Veröffentlichen: 0.2.0 auf community.obsidian.md eingereicht, automatische Prüfung bestanden (nur Empfehlungen/Warnungen). 0.2.1 mit den Korrekturen daraus vorbereitet (siehe Sitzungsnotiz); offen: in Obsidian testen, Release 0.2.1 mit Notes veröffentlichen, Ergebnis der neuen Prüfung abwarten; danach Abschnitt Installation im README
+4. Veröffentlichen: 0.2.1 veröffentlicht, automatische Prüfung bestanden (übrig nur die bewusst belassene `clip-path`-Warnung und die Empfehlung zur Vault-Enumeration). Offen: Aufnahme in „Community plugins → Browse“ abwarten (laut Obsidian bis 24 h), dann Abschnitt Installation im README
 
 ## Offene Punkte und Ideen
 
