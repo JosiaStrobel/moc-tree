@@ -26,6 +26,13 @@
 	font-size: var(--moc-tree-font);
 }
 
+/* No top padding on the scroll container: the sticky header would stick below it and rows
+   would show through. Needs the extra classes to beat Obsidian's `.workspace-leaf-content
+   .view-content` (and the drawer's `padding-top: 4px`); the header carries the gap instead. */
+.workspace-leaf-content .view-content.moc-tree-view {
+	padding-top: 0;
+}
+
 .moc-tree-view.mod-size-compact {
 	--moc-tree-font: var(--font-ui-smaller);
 	--moc-tree-icon: var(--icon-xs);
@@ -381,6 +388,7 @@
 	position: sticky;
 	top: 0;
 	z-index: 1;
+	padding-top: var(--size-4-2);
 	padding-bottom: var(--size-4-2);
 	background-color: var(--background-secondary);
 }
