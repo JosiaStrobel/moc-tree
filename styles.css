@@ -619,3 +619,32 @@
 	padding: var(--size-2-1) var(--size-4-1);
 	color: var(--text-faint);
 }
+
+/* "In: folder ✕" under the search field while the search is limited to a folder. */
+.moc-tree-search-scope {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	margin: var(--size-4-1) var(--size-4-1) 0;
+	padding-inline-start: var(--size-4-2);
+	border-radius: var(--radius-s);
+	background-color: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
+	color: var(--text-accent);
+	font-size: var(--font-ui-small);
+}
+
+.moc-tree-search-scope:empty {
+	display: none;
+}
+
+.moc-tree-search-scope-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.moc-tree-search-scope-clear {
+	flex: 0 0 auto;
+}

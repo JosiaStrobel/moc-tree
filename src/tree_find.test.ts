@@ -97,6 +97,34 @@ describe('build_search_filter with text', () => {
 	});
 });
 
+describe('build_search_filter with a scope', () => {
+	// Gnade is filed both below Römer and below Psalmen.
+	const notes = build_structure_index([
+		note('Bibel', ['Römer', 'Psalmen']),
+		note('Römer', ['Gnade', 'Glaube']),
+		note('Psalmen', ['Gnade', 'Gnadenstuhl']),
+		note('Gnade'),
+		note('Glaube'),
+		note('Gnadenstuhl'),
+	]);
+	const docs: Record<string, string> = { Glaube: 'Aus Gnade', Gnadenstuhl: 'Gnade' };
+	const text_docs = (paths: readonly string[]) => paths.map((path) => text_doc(path, docs[path] ?? ''));
+
+	it('counts only notes in the branch and opens only folders inside it', () => {
+		const filter = build_search_filter(notes, 'gnade', 500, text_docs, { kind: 'moc', path: 'Römer' });
+		expect([...(filter?.matches ?? [])]).toEqual(['Gnade']);
+		expect([...(filter?.text ?? [])]).toEqual(['Glaube']);
+		expect([...(filter?.ancestors ?? [])].sort()).toEqual(['Bibel', 'Römer']);
+		expect(filter?.scope).toEqual({ kind: 'moc', path: 'Römer' });
+	});
+
+	it('searches everywhere without a scope', () => {
+		const filter = build_search_filter(notes, 'gnade', 500, text_docs);
+		expect([...(filter?.matches ?? [])].sort()).toEqual(['Gnade', 'Gnadenstuhl']);
+		expect([...(filter?.ancestors ?? [])].sort()).toEqual(['Bibel', 'Psalmen', 'Römer']);
+	});
+});
+
 describe('with_embed_hits', () => {
 	it('opens embeds with hits inside and the folders above them', () => {
 		const filter = build_search_filter(index, 'w', 10);

@@ -12,6 +12,7 @@ import type { PluginSettings } from './settings';
 import { add_child } from './structure_actions';
 import type { StructureIndex } from './structure_index';
 import { query_terms } from './search_query';
+import type { ScopeArea } from './search_scope';
 import type { TreeClipboard } from './tree_clipboard';
 import { collect_folder_files } from './tree_folders';
 
@@ -54,13 +55,19 @@ export function collect_embedded_folders(app: App, index: StructureIndex, settin
 	return { trees: new Map(usable.map((folder) => [folder, build_folder_tree(folder, files)])), problems };
 }
 
-/** Search hits inside embeds: embed note path → its folder tree reduced to the hits. */
-export function embedded_hits(index: StructureIndex, embedded: EmbeddedFolders, query: string): Map<string, FolderNode> {
+/** Search hits inside embeds (within the scope's `area`): embed note path → its folder tree reduced to the hits. */
+export function embedded_hits(
+	index: StructureIndex,
+	embedded: EmbeddedFolders,
+	query: string,
+	area: ScopeArea | null = null,
+): Map<string, FolderNode> {
 	const hits = new Map<string, FolderNode>();
 	if (query_terms(query).length === 0) return hits;
 	for (const [path, folder] of embed_notes(index)) {
+		if (area && !area.embed(path)) continue;
 		const tree = embedded.trees.get(folder);
-		const kept = tree ? filter_folder_tree(tree, query) : null;
+		const kept = tree ? filter_folder_tree(tree, query, area?.file) : null;
 		if (kept) hits.set(path, kept);
 	}
 	return hits;

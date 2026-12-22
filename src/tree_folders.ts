@@ -11,8 +11,10 @@ import {
 	type FolderNode,
 } from './folder_tree';
 import { t } from './i18n';
+import { add_search_in_item } from './search_in_item';
 import { is_in_folders } from './scope';
 import { query_terms } from './search_query';
+import type { ScopeArea, SearchScope } from './search_scope';
 import { read_title } from './structure_frontmatter';
 import type { TreeClipboard } from './tree_clipboard';
 import type { TreeDrag } from './tree_drag';
@@ -48,10 +50,11 @@ export function collect_folder_files(app: App, roots: readonly string[]): Folder
 	return files;
 }
 
-/** Trees reduced to the search hits; unchanged without a query. */
-export function visible_folder_trees(trees: readonly FolderNode[], query: string): FolderNode[] {
+/** Trees reduced to the search hits inside the scope's `area`; unchanged without a query. */
+export function visible_folder_trees(trees: readonly FolderNode[], query: string, area: ScopeArea | null = null): FolderNode[] {
 	if (query_terms(query).length === 0) return [...trees];
-	return trees.map((tree) => filter_folder_tree(tree, query)).filter((tree): tree is FolderNode => tree !== null);
+	if (area && !area.section) return [];
+	return trees.map((tree) => filter_folder_tree(tree, query, area?.file)).filter((tree): tree is FolderNode => tree !== null);
 }
 
 /** All folder positions of the section, e.g. for "Collapse all". */
@@ -85,6 +88,8 @@ export interface FolderRowHost {
 	rerender: () => void;
 	/** File actions (default app, rename, delete, other plugins' items) for a file's menu. */
 	file_actions: (menu: Menu, file: TFile) => void;
+	/** Limit the search to a folder ("Search in folder"). */
+	search_in: (scope: SearchScope, name: string) => void;
 }
 
 /** What the folders section needs from the sidebar. */
@@ -210,6 +215,7 @@ function render_folder(parent_el: HTMLElement, rows: FolderRows, node: FolderNod
 	row.addEventListener('contextmenu', (event) => {
 		event.preventDefault();
 		const menu = new Menu();
+		add_search_in_item(menu, () => host.search_in({ kind: 'folder', path: node.path }, node.name));
 		menu.addItem((entry) => entry.setTitle(t('menu.expand_all')).setIcon('chevrons-up-down').onClick(() => toggle_subtree(true)));
 		menu.addItem((entry) => entry.setTitle(t('menu.collapse_all')).setIcon('chevrons-down-up').onClick(() => toggle_subtree(false)));
 		if (depth === 0) rows.root_items?.(menu, node);

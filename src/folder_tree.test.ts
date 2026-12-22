@@ -43,6 +43,13 @@ describe('filter_folder_tree', () => {
 	it('returns null without matches', () => {
 		expect(filter_folder_tree(build_folder_tree('Bibel', files), 'zzz')).toBeNull();
 	});
+
+	it('keeps only files the scope allows', () => {
+		const in_at = (path: string) => path.startsWith('Bibel/AT/');
+		const filtered = filter_folder_tree(build_folder_tree('Bibel', files), 'e', in_at);
+		expect(filtered && folder_paths(filtered)).toEqual(['Bibel', 'Bibel/AT']);
+		expect(filtered?.file_count).toBe(2);
+	});
 });
 
 describe('folder_chain', () => {

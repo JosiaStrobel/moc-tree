@@ -11,6 +11,8 @@ import { convert_to_folder, convert_to_note, file_at } from './structure_actions
 import { display_name, type StructureIndex, type TreeEntry } from './structure_index';
 import { add_trash_item } from './trash_actions';
 import { add_embed_here_item } from './tree_embeds';
+import { add_search_in_item } from './search_in_item';
+import type { SearchScope } from './search_scope';
 import {
 	add_delete_item,
 	add_open_items,
@@ -132,7 +134,7 @@ function add_change_items(
 }
 
 /**
- * Context menu for a tree row: "Put …" items and "Open note" on top, then the submenus "New"
+ * Context menu for a tree row: "Put …" items, "Open note" and "Search in folder" on top, then the submenus "New"
  * (folders), "Change", "Move", "Open" and for other files "Show" plus Obsidian's file-menu items.
  * After "Move up"/"Move down" the menu reopens with its "Move" submenu, so an entry moves several
  * steps quickly.
@@ -153,6 +155,8 @@ export function show_entry_menu(
 	open_move = false,
 	/** Marks the row while the menu is open; returns the unmark, called when the menu closes. */
 	mark: (() => () => void) | null = null,
+	/** Limit the sidebar search to a folder ("Search in folder"). */
+	search_in: ((scope: SearchScope, name: string) => void) | null = null,
 ): void {
 	const file = file_at(app, entry.path);
 	if (!file || entry.kind === 'dead') return;
@@ -178,7 +182,17 @@ export function show_entry_menu(
 	});
 	// Clicks on shortcuts and embeds do not open the note, so "Open note" comes first.
 	const opens_elsewhere = entry.command !== null || entry.kind === 'embed';
-	if (opens_elsewhere) with_section(menu, TOP, () => add_open_item(menu, app, file, t('menu.open_note'), 'file-input', false));
+	// Folder notes search their branch, embeds their real folder.
+	const embed_folder = entry.kind === 'embed' ? index.notes.get(file.path)?.folder : null;
+	const scope: SearchScope | null = is_folder
+		? { kind: 'moc', path: file.path }
+		: embed_folder
+			? { kind: 'folder', path: embed_folder }
+			: null;
+	with_section(menu, TOP, () => {
+		if (opens_elsewhere) add_open_item(menu, app, file, t('menu.open_note'), 'file-input', false);
+		if (scope && search_in) add_search_in_item(menu, () => search_in(scope, entry.name));
+	});
 
 	if (is_folder) with_section(menu, NEW, () => add_new_items(menu, app, settings, entry, file));
 	if (is_attachment) {
@@ -189,7 +203,7 @@ export function show_entry_menu(
 	}
 
 	const reopen = (next: string[]) =>
-		show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, next, true, mark);
+		show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, next, true, mark, search_in);
 	with_section(menu, MOVE, () => {
 		add_reorder_items(menu, app, key, index, file.path, parent_path, order, reopen);
 		add_pick_items(menu, clipboard, file.path, parent_path);

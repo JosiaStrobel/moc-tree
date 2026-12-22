@@ -16,6 +16,7 @@ import { text_snippet, type TextDoc } from './text_search';
 import { is_hit, type SearchFilter } from './tree_find';
 import { subtree_keys } from './tree_keys';
 import { show_entry_menu } from './tree_menu';
+import type { SearchScope } from './search_scope';
 import { add_note_half, create_row, MAX_INDENT_DEPTH } from './tree_row';
 import { TreeSnippet } from './tree_snippet';
 import { show_trash_menu } from './trash_actions';
@@ -35,6 +36,8 @@ export interface EntryHost {
 	embeds: () => EmbedView;
 	/** File actions for the menus of files inside embeds. */
 	file_actions: (menu: Menu, file: TFile) => void;
+	/** Limit the search to a folder ("Search in folder"). */
+	search_in: (scope: SearchScope, name: string) => void;
 }
 
 /** Renders tree entries recursively and handles their clicks. */
@@ -149,7 +152,7 @@ export class TreeEntries {
 					? (open: boolean) => this.toggle_subtree(subtree_keys(index, ancestors, path), open)
 					: null;
 			const mark = () => this.mark_menu_row(key, row);
-			show_entry_menu(app, this.host.get_settings(), index, clipboard, entry, parent, event, toggle, null, false, mark);
+			show_entry_menu(app, this.host.get_settings(), index, clipboard, entry, parent, event, toggle, null, false, mark, this.host.search_in);
 		});
 
 		if (is_open && path !== null) {

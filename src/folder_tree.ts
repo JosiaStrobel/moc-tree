@@ -66,8 +66,11 @@ export function build_folder_tree(root: string, files: readonly FolderFile[]): F
 	return tree;
 }
 
-/** Copy of the tree with only files whose name contains every search term (see `search_query.ts`); null if none match. */
-export function filter_folder_tree(node: FolderNode, query: string): FolderNode | null {
+/**
+ * Copy of the tree with only files whose name contains every search term (see `search_query.ts`)
+ * and that `allow` admits (search limited to a folder); null if none match.
+ */
+export function filter_folder_tree(node: FolderNode, query: string, allow: (path: string) => boolean = () => true): FolderNode | null {
 	const terms = query_terms(query);
 	const visit = (folder: FolderNode): FolderNode | null => {
 		const children: (FolderNode | FileNode)[] = [];
@@ -75,7 +78,7 @@ export function filter_folder_tree(node: FolderNode, query: string): FolderNode 
 			if (child.kind === 'folder') {
 				const kept = visit(child);
 				if (kept) children.push(kept);
-			} else if (matches_all(child.name, terms)) {
+			} else if (allow(child.path) && matches_all(child.name, terms)) {
 				children.push(child);
 			}
 		}

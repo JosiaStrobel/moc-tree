@@ -3,6 +3,7 @@ import { type App, SearchComponent, setIcon, setTooltip } from 'obsidian';
 import { t } from './i18n';
 import { parse_search_options, type SearchOptions } from './search_options';
 import { query_terms } from './search_query';
+import { rename_scope, type SearchScope } from './search_scope';
 import type { TextIndex } from './text_index';
 
 /** Local storage key (per device and vault) for the search options. */
@@ -14,8 +15,12 @@ const SEARCH_OPTIONS_KEY = 'moc-tree-search-options';
  */
 export class SearchBar {
 	query = '';
+	/** Folder the search is limited to ("Search in folder"); not stored, so a restart searches everywhere. */
+	scope: SearchScope | null = null;
+	private scope_name = '';
 	private readonly search: SearchComponent;
 	private readonly toggle_el: HTMLElement;
+	private readonly scope_el: HTMLElement;
 	private options: SearchOptions;
 
 	constructor(
@@ -31,6 +36,7 @@ export class SearchBar {
 			this.query = value;
 			this.on_change();
 		});
+		this.scope_el = parent_el.createDiv({ cls: 'moc-tree-search-scope' });
 		this.toggle_el = toolbar_el.createDiv({ cls: 'clickable-icon nav-action-button moc-tree-text-toggle' });
 		setIcon(this.toggle_el, 'file-text');
 		this.toggle_el.addEventListener('click', () => this.set_text_search(!this.options.textSearch));
@@ -46,6 +52,38 @@ export class SearchBar {
 	/** True while the text search is on but the note text is still being read. */
 	get reading(): boolean {
 		return this.options.textSearch && query_terms(this.query).length > 0 && !this.text_index.ready;
+	}
+
+	/** Limit the search to a folder (null: everywhere) and put the cursor into the field. */
+	set_scope(scope: SearchScope | null, name = ''): void {
+		this.scope = scope;
+		this.scope_name = name;
+		this.render_scope();
+		this.update_toggle();
+		if (scope) this.search.inputEl.focus();
+		this.on_change();
+	}
+
+	/** Follow a renamed note or folder; `name` is the scope's new display name. */
+	rename(old_path: string, new_path: string, name: (scope: SearchScope) => string): void {
+		if (!this.scope) return;
+		const scope = rename_scope(this.scope, old_path, new_path);
+		if (scope === this.scope) return;
+		this.scope = scope;
+		this.scope_name = name(scope);
+		this.render_scope();
+		this.update_toggle();
+	}
+
+	/** Line "In: name ✕" under the field while the search is limited; empty (hidden) otherwise. */
+	private render_scope(): void {
+		this.scope_el.empty();
+		if (!this.scope) return;
+		this.scope_el.createSpan({ cls: 'moc-tree-search-scope-name', text: t('view.search_scope', { name: this.scope_name }) });
+		const clear = this.scope_el.createDiv({ cls: 'clickable-icon moc-tree-search-scope-clear' });
+		setIcon(clear, 'x');
+		setTooltip(clear, t('view.search_scope_clear'));
+		clear.addEventListener('click', () => this.set_scope(null));
 	}
 
 	/** Empty the search field. */
@@ -70,6 +108,11 @@ export class SearchBar {
 		this.toggle_el.toggleClass('is-active', on);
 		this.toggle_el.setAttr('aria-pressed', String(on));
 		setTooltip(this.toggle_el, t(on ? 'view.text_search_off' : 'view.text_search_on'));
-		this.search.setPlaceholder(t(on ? 'view.search_placeholder_text' : 'view.search_placeholder'));
+		const name = this.scope_name;
+		this.search.setPlaceholder(
+			this.scope
+				? t(on ? 'view.search_placeholder_in_text' : 'view.search_placeholder_in', { name })
+				: t(on ? 'view.search_placeholder_text' : 'view.search_placeholder'),
+		);
 	}
 }

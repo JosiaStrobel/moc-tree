@@ -4,6 +4,7 @@ import { color_class } from './branch_color';
 import { position_key } from './expand_state';
 import { ExpandStore } from './expand_store';
 import { SearchBar } from './search_bar';
+import { scope_name, type SearchScope } from './search_scope';
 import { TextIndex } from './text_index';
 import { t } from './i18n';
 import { type PluginSettings, TREE_SIZES } from './settings';
@@ -94,6 +95,7 @@ export class StructureView extends ItemView {
 			text_doc: (path) => this.text_index.get(path),
 			embeds: () => this.embed_view,
 			file_actions: (menu, file) => this.file_actions(menu, file),
+			search_in: (scope, name) => this.search?.set_scope(scope, name),
 		});
 	}
 
@@ -144,7 +146,12 @@ export class StructureView extends ItemView {
 				this.render();
 			}),
 		);
-		this.registerEvent(this.app.vault.on('rename', (file, old_path) => this.expand.rename(old_path, file.path)));
+		this.registerEvent(
+			this.app.vault.on('rename', (file, old_path) => {
+				this.expand.rename(old_path, file.path);
+				this.search?.rename(old_path, file.path, (scope) => scope_name(this.store.get_index(), scope));
+			}),
+		);
 		this.registerEvent(this.app.workspace.on('file-open', () => this.mark_active()));
 		// Notes refresh through the store; other files in shown folders fire no metadata events.
 		const redraw = debounce(() => this.render(), MEDIA_REDRAW_DELAY_MS, true);
@@ -236,11 +243,12 @@ export class StructureView extends ItemView {
 		const query = search?.query ?? '';
 		const text_docs = search?.text_search ? (paths: readonly string[]) => this.text_index.docs_for(paths) : null;
 		const embedded = collect_embedded_folders(this.app, index, this.get_settings());
-		const hits = embedded_hits(index, embedded, query);
+		const found = build_search_filter(index, query, MAX_SEARCH_HITS, text_docs, search?.scope ?? null);
+		const area = found?.area ?? null;
+		const hits = embedded_hits(index, embedded, query, area);
 		this.embed_view = { folders: embedded, hits };
-		const found = build_search_filter(index, query, MAX_SEARCH_HITS, text_docs);
 		const filter = found && with_embed_hits(index, found, hits.keys());
-		const folders = visible_folder_trees(all_folders, query);
+		const folders = visible_folder_trees(all_folders, query, area);
 		if (search?.reading) tree_el.createDiv({ cls: 'moc-tree-search-hint', text: t('view.reading_text') });
 		const any_hit = filter && [...filter.matches, ...filter.text, ...filter.similar].length + hits.size > 0;
 		if (filter && !any_hit && folders.length === 0) {
@@ -264,6 +272,7 @@ export class StructureView extends ItemView {
 			shown: this.get_settings().shownFolders,
 			update_shown: this.update_shown_folders,
 			file_actions: (menu: Menu, file: TFile) => this.file_actions(menu, file),
+			search_in: (scope: SearchScope, name: string) => this.search?.set_scope(scope, name),
 			add_root_items: (menu: Menu, folder: string) =>
 				add_embed_in_structure_item(menu, this.app, this.get_settings(), this.clipboard, folder),
 		};
