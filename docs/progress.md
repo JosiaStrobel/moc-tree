@@ -28,13 +28,13 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] Suche erweitert (9a–9e: Wörter und Wortgruppen, ähnliche Treffer, Suche im Notiztext mit Fundstelle, Nähe-Regel, Sprung zur Fundstelle; in Obsidian getestet)
 - [x] Eingebettete Ordner (10a–10d, `moc-folder`; in Obsidian getestet)
 - [x] In Ordner suchen (11a–11b; in Obsidian getestet)
+- [x] Im Community-Katalog veröffentlicht (0.2.1, 2026-12-22)
 
 ## Nächste Schritte
 
 1. Farbakzent auf dem Tablet prüfen
 2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
 3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
-4. Veröffentlichen: 0.2.1 veröffentlicht, automatische Prüfung bestanden (übrig nur die bewusst belassene `clip-path`-Warnung und die Empfehlung zur Vault-Enumeration). Offen: Aufnahme in „Community plugins → Browse“ abwarten (laut Obsidian bis 24 h), dann Abschnitt Installation im README
 
 ## Offene Punkte und Ideen
 

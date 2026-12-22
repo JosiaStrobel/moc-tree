@@ -44,9 +44,13 @@ Folder notes that are not filed anywhere form the top level of the tree. Notes t
 
 MOC Tree manages the notes in the **Folder for new notes** (default `Zettel`) and in the **Managed folders** you choose in the settings, including their subfolders. Choose the vault root to manage the whole vault.
 
+## Installation
+
+In Obsidian, open **Settings → Community plugins → Browse**, search for **MOC Tree**, then select **Install** and **Enable**. The structure sidebar opens right away.
+
 ## Getting started
 
-1. Install and enable the plugin.
+1. Install and enable the plugin (see Installation).
 2. In **Settings → MOC Tree**, set the **Folder for new notes** and, if you have existing notes, add their folders under **Managed folders**.
 3. Open the sidebar with the command **Open structure**.
 4. Create notes with the commands **New note** and **New folder note**, or with **New note here** / **New folder note here** in the context menu of a folder in the tree.
