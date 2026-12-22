@@ -1,5 +1,6 @@
 import type { App, Menu } from 'obsidian';
 import { t } from './i18n';
+import { add_item_class } from './menu_submenus';
 import { is_trashed, type StructureIndex } from './structure_index';
 import { move_entry, type MoveRequest } from './structure_moves';
 import { put_request, type TreeClipboard } from './tree_clipboard';
@@ -116,7 +117,9 @@ export function add_put_item(
 	const pending = clipboard.pending;
 	if (!pending) return false;
 	const request = put_request(index, pending, to, below);
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		// Accent on the whole item (icon too); fallback without the internal dom: only the title.
+		add_item_class(item, 'moc-tree-menu-accent-item');
 		item
 			.setTitle(createFragment((el) => el.createSpan({ cls: 'moc-tree-menu-accent', text: title })))
 			.setIcon(below === null ? 'clipboard-paste' : 'arrow-down-to-line')
@@ -125,8 +128,8 @@ export function add_put_item(
 				if (!request) return;
 				clipboard.set(null);
 				void move_entry(app, key, index, request);
-			}),
-	);
+			});
+	});
 	return true;
 }
 

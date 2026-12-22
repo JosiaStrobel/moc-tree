@@ -531,7 +531,11 @@
 }
 
 /* "Put here" in the context menu: accent colored while an entry is picked. */
-.menu-item:has(.moc-tree-menu-accent) {
+.moc-tree-menu-accent {
+	color: var(--text-accent);
+}
+
+.menu-item.moc-tree-menu-accent-item {
 	color: var(--text-accent);
 	--icon-color: var(--text-accent);
 }

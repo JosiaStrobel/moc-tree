@@ -2,7 +2,7 @@
  * Submenus for sections of a menu via Obsidian's undocumented `Menu.setSectionSubmenu`. Without it
  * the menu stays flat; Obsidian then separates the sections by lines.
  */
-import type { Menu } from 'obsidian';
+import type { Menu, MenuItem } from 'obsidian';
 
 /** Undocumented parts of Menu and MenuItem (Obsidian 1.15.1); every use has a fallback. */
 interface MenuInternals {
@@ -15,6 +15,11 @@ interface MenuItemInternals {
 	titleEl?: HTMLElement;
 	submenu?: unknown;
 	openSubmenu?: () => unknown;
+}
+
+/** Add `cls` to the element of `item` (undocumented `MenuItem.dom`); without it nothing happens. */
+export function add_item_class(item: MenuItem, cls: string): void {
+	(item as unknown as MenuItemInternals).dom?.addClass(cls);
 }
 
 /** Show the items of `section` as a submenu titled `title`. */

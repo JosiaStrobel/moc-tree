@@ -146,6 +146,10 @@ their properties.
 
 Other plugins can create managed notes through `app.plugins.getPlugin('moc-tree')?.api` (type `MocTreeApi` in `src/api.ts`, `version: 1`): `create_note(title, { interactive?, open? })`. The coupling is optional; without MOC Tree they should keep working.
 
+## Privacy
+
+MOC Tree works only inside your vault and makes no network requests. To build the tree it lists all files of the vault and reads their properties (and, for "Also search in text", their text); it changes notes only line by line when you file, retitle or create them through it, and otherwise writes only the structure file for AI tools and its own settings.
+
 ## Language
 
 The interface is available in English and German and follows Obsidian's language setting.
