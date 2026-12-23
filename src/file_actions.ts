@@ -1,6 +1,6 @@
 /**
  * File actions in the sidebar menus: "Open" and "Show" submenus, rename, delete, and the items of
- * Obsidian's file menu (other plugins, e.g. "Transcribe" of voice-notes).
+ * Obsidian's file menu (other plugins, e.g. "Transcribe" of Marked Transcript).
  */
 import { type App, type Menu, type MenuItem, type PaneType, Platform, type TFile } from 'obsidian';
 import { ChoiceModal } from './choice_modal';
