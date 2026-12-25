@@ -1,5 +1,5 @@
 import { type App, type Menu, type PaneType, Platform, type TFile } from 'obsidian';
-import { add_color_item, type ShowChoice } from './branch_color_menu';
+import { add_color_item, ColorPicker, type ShowChoice } from './branch_color_menu';
 import { add_change_title_item } from './change_title';
 import { can_create_shortcuts } from './command_shortcut';
 import { ConvertNoteModal } from './convert_note_modal';
@@ -24,7 +24,7 @@ import {
 	SHOW,
 } from './file_actions';
 import type { MenuPanel } from './menu_panel';
-import { item_tooltip, menu_tooltips } from './menu_tooltips';
+import { item_tooltip, keep_menus_below, menu_tooltips } from './menu_tooltips';
 import { dom_menu, dom_submenus, in_sidebar_web_view, open_submenu, record_menu, set_submenu, with_section } from './menu_submenus';
 import type { TreeClipboard } from './tree_clipboard';
 import {
@@ -113,6 +113,7 @@ function add_change_items(
 	entry: TreeEntry,
 	file: TFile,
 	parent_path: string | null,
+	colors: ColorPicker,
 	show_choice: ShowChoice,
 ): void {
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
@@ -132,7 +133,7 @@ function add_change_items(
 	}
 	// Only top-level folders carry a branch color; everything below inherits it.
 	if (entry.kind === 'moc' && is_top_level(index, parent_path)) {
-		add_color_item(menu, app, file, index.notes.get(file.path)?.color ?? null, show_choice);
+		add_color_item(menu, colors, show_choice);
 	}
 	add_trash_item(menu, app, settings, file, true);
 }
@@ -159,6 +160,11 @@ export interface EntryMenuContext {
 	panel: MenuPanel | null;
 }
 
+/** The context plus what outlives a menu that is drawn anew. */
+interface OpenMenuContext extends EntryMenuContext {
+	colors: ColorPicker;
+}
+
 /** Called after a reorder move with the new sibling order, which the index does not show yet. */
 type Reopen = (order: string[]) => void;
 
@@ -181,8 +187,8 @@ function add_move_items(menu: Menu, context: EntryMenuContext, file: TFile, orde
  * Items of a tree row: "Put …" items, "Open note" and "Search in folder" on top, then the submenus "New"
  * (folders), "Change", "Move", "Open" and for other files "Show" plus Obsidian's file-menu items.
  */
-function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, host: MenuHost): void {
-	const { app, settings, move, index, clipboard, entry, parent_path, toggle_subtree, search_in } = context;
+function fill_entry_menu(menu: Menu, context: OpenMenuContext, file: TFile, order: readonly string[] | null, host: MenuHost): void {
+	const { app, settings, move, index, clipboard, entry, parent_path, toggle_subtree, search_in, colors } = context;
 	const key = settings.structureKey;
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	// Files other than notes (PDF, image …) have no frontmatter: no title, no folder, no trash tag.
@@ -221,7 +227,9 @@ function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, ord
 		add_rename_item(menu, app, file, CHANGE);
 		add_delete_item(menu, app, key, index, file, CHANGE);
 	} else {
-		with_section(menu, CHANGE, () => add_change_items(menu, app, settings, index, entry, file, parent_path, host.show_choice));
+		with_section(menu, CHANGE, () =>
+			add_change_items(menu, app, settings, index, entry, file, parent_path, colors, host.show_choice),
+		);
 	}
 
 	with_section(menu, MOVE, () => add_move_items(menu, context, file, order, host.reopen));
@@ -257,17 +265,35 @@ function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, ord
 /**
  * Obsidian's own menu. After "Move up"/"Move down" it reopens (`order` set) with its "Move"
  * submenu, so an entry moves several steps quickly; where the menu is native, submenus cannot be
- * opened by code and only the "Move" items are shown.
+ * opened by code and only the "Move" items are shown. `open_group` is the title of the submenu to open.
  */
-function show_obsidian_menu(context: EntryMenuContext, file: TFile, order: readonly string[] | null = null): void {
+function show_obsidian_menu(
+	context: OpenMenuContext,
+	file: TFile,
+	order: readonly string[] | null = null,
+	open_group: string | null = order ? t('menu.move_group') : null,
+): void {
 	const menu = dom_menu();
 	const reopen: Reopen = (next) => show_obsidian_menu(context, file, next);
-	const show_choice: ShowChoice = (title, fill) => {
-		const choice = dom_menu();
-		fill(choice, () => show_choice(title, fill));
-		choice.showAtMouseEvent(context.event);
-	};
 	const native = in_sidebar_web_view();
+	// Phones show menus as a sheet or natively: those do not lie on top of each other.
+	const stacks = !native && !Platform.isPhone;
+	const show_choice: ShowChoice = (_title, event, fill) => {
+		const at = stacks && event instanceof MouseEvent && (event.clientX || event.clientY) ? event : context.event;
+		const show = () => {
+			const choice = dom_menu();
+			fill(choice, show);
+			choice.showAtMouseEvent(at);
+			if (stacks) keep_menus_below(choice);
+		};
+		if (!stacks) {
+			show();
+			return;
+		}
+		// Obsidian closes the whole menu on a click: show it again, then the choice on top of it.
+		show_obsidian_menu(context, file, order, t('menu.change_group'));
+		window.setTimeout(show, 0);
+	};
 	if (order && native) add_move_items(menu, context, file, order, reopen);
 	else fill_entry_menu(menu, context, file, order, { reopen, show_choice });
 	menu.onHide(context.mark());
@@ -275,14 +301,14 @@ function show_obsidian_menu(context: EntryMenuContext, file: TFile, order: reado
 	menu.showAtMouseEvent(context.event);
 	if (native) return;
 	dom_submenus(menu);
-	if (order) open_submenu(menu, t('menu.move_group'));
+	if (open_group !== null) open_submenu(menu, open_group);
 }
 
 /** The same items in the panel below the tree; after a reorder move it stays in its "Move" group. */
-function show_entry_panel(panel: MenuPanel, context: EntryMenuContext, file: TFile, order: readonly string[] | null = null): void {
+function show_entry_panel(panel: MenuPanel, context: OpenMenuContext, file: TFile, order: readonly string[] | null = null): void {
 	const { entry, parent_path, get_index } = context;
 	const reopen: Reopen = (next) => show_entry_panel(panel, context, file, next);
-	const show_choice: ShowChoice = (title, fill) =>
+	const show_choice: ShowChoice = (title, _event, fill) =>
 		panel.open_group(title, (redraw) => record_menu((menu) => fill(menu, redraw)).rows());
 	const recorder = record_menu((menu) => fill_entry_menu(menu, context, file, order, { reopen, show_choice }));
 	panel.show({
@@ -300,10 +326,12 @@ function show_entry_panel(panel: MenuPanel, context: EntryMenuContext, file: TFi
 }
 
 /** Context menu for a tree row: the panel where there is one, otherwise Obsidian's menu. */
-export function show_entry_menu(context: EntryMenuContext): void {
-	const { app, entry, panel } = context;
+export function show_entry_menu(entry_context: EntryMenuContext): void {
+	const { app, entry, index, panel } = entry_context;
 	const file = file_at(app, entry.path);
 	if (!file || entry.kind === 'dead') return;
+	const colors = new ColorPicker(app, file, index.notes.get(file.path)?.color ?? null);
+	const context: OpenMenuContext = { ...entry_context, colors };
 	if (panel) {
 		try {
 			show_entry_panel(panel, context, file);

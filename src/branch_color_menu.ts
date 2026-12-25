@@ -35,43 +35,60 @@ function add_colors(menu: Menu, current: BranchColor | null, pick: (color: Branc
 }
 
 /**
- * Shows a second menu with the items `fill` adds, in place of the one that was tapped. An item's
+ * Shows a second menu with the items `fill` adds after a click (`event`) on an item. An item's
  * action can call `redraw` to keep that menu open with its items filled in anew.
  */
-export type ShowChoice = (title: string, fill: (menu: Menu, redraw: () => void) => void) => void;
+export type ShowChoice = (
+	title: string,
+	event: MouseEvent | KeyboardEvent,
+	fill: (menu: Menu, redraw: () => void) => void,
+) => void;
+
+/**
+ * Color of one top-level folder while its menu is in use, also when the menu is drawn anew: the
+ * index shows a new color only after the note was read again.
+ */
+export class ColorPicker {
+	/** Last write; quick picks are written one after another, so the last one wins. */
+	private writing: Promise<unknown> = Promise.resolve();
+
+	constructor(
+		private readonly app: App,
+		private readonly file: TFile,
+		public selected: BranchColor | null,
+	) {}
+
+	/** Select a color and write it; a failed write takes the selection back. */
+	async pick(color: BranchColor | null): Promise<void> {
+		const previous = this.selected;
+		if (color === previous) return;
+		this.selected = color;
+		let written = false;
+		try {
+			const write = this.writing.then(() => write_branch_color(this.app, this.file, color));
+			this.writing = write.catch(() => undefined);
+			written = await write;
+		} catch (error) {
+			console.error('moc-tree: writing the branch color failed', error);
+		}
+		if (!written && this.selected === color) this.selected = previous;
+	}
+}
 
 /**
  * Add "Color" to a top-level folder's menu; it opens the color choice, which stays open after a
  * pick so several colors can be tried.
  */
-export function add_color_item(menu: Menu, app: App, file: TFile, current: BranchColor | null, show_choice: ShowChoice): void {
-	// Kept here because the index shows a new color only after the note was read again.
-	let selected = current;
-	/** Last write; quick picks are written one after another, so the last one wins. */
-	let writing: Promise<unknown> = Promise.resolve();
-	const pick = async (color: BranchColor | null) => {
-		const previous = selected;
-		if (color === previous) return;
-		selected = color;
-		let written = false;
-		try {
-			const write = writing.then(() => write_branch_color(app, file, color));
-			writing = write.catch(() => undefined);
-			written = await write;
-		} catch (error) {
-			console.error('moc-tree: writing the branch color failed', error);
-		}
-		if (!written && selected === color) selected = previous;
-	};
+export function add_color_item(menu: Menu, colors: ColorPicker, show_choice: ShowChoice): void {
 	menu.addItem((item) => {
 		item_tooltip(item, t('tip.color'));
 		item
 			.setTitle(t('menu.color'))
 			.setIcon('palette')
-			.onClick(() =>
-				show_choice(t('menu.color'), (colors, redraw) =>
-					add_colors(colors, selected, (color) => {
-						void pick(color);
+			.onClick((event) =>
+				show_choice(t('menu.color'), event, (choice, redraw) =>
+					add_colors(choice, colors.selected, (color) => {
+						void colors.pick(color);
 						redraw();
 					}),
 				),

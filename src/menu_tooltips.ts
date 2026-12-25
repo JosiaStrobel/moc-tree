@@ -1,4 +1,4 @@
-/** Short explanations of menu items: on hover with a mouse, on long press on touch devices. */
+/** Item tooltips (on hover, on long press on touch devices) and menus on top of each other. */
 import { type Menu, type MenuItem, Platform, setTooltip } from 'obsidian';
 import { LongPressLabels } from './long_press_labels';
 
@@ -34,4 +34,14 @@ export function long_press_tooltips(el: HTMLElement, selector: string): void {
 export function menu_tooltips(menu: Menu): void {
 	const dom = (menu as unknown as TooltipTarget).dom;
 	if (dom && Platform.isMobile) long_press_tooltips(dom, '.menu-item[aria-label]');
+}
+
+/**
+ * Keep presses in `menu` from reaching the window, where open menus below take them as a click
+ * outside and close. Without the internal element, the menus below close as usual.
+ */
+export function keep_menus_below(menu: Menu): void {
+	const dom = (menu as unknown as TooltipTarget).dom;
+	// The element is discarded with the menu, so the listeners need no removal.
+	for (const type of ['mousedown', 'click'] as const) dom?.addEventListener(type, (event) => event.stopPropagation());
 }
