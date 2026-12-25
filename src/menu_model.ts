@@ -20,6 +20,8 @@ export interface MenuEntry {
 	is_label: boolean;
 	/** Classes added to the item's element. */
 	classes: string[];
+	/** Explanation shown on long press. */
+	tooltip: string | null;
 	on_click: ClickHandler | null;
 }
 
@@ -68,6 +70,7 @@ export function record_menu_item(callback: ItemCallback): MenuEntry | null {
 		warning: false,
 		is_label: false,
 		classes: [],
+		tooltip: null,
 		on_click: null,
 	};
 	let supported = true;
@@ -91,6 +94,8 @@ export function record_menu_item(callback: ItemCallback): MenuEntry | null {
 			setWarning: setter<boolean>((value) => (entry.warning = value)),
 			setIsLabel: setter<boolean>((value) => (entry.is_label = value)),
 			onClick: setter<ClickHandler>((value) => (entry.on_click = value)),
+			// Not part of MenuItem: called by `item_tooltip`.
+			record_tooltip: setter<string>((value) => (entry.tooltip = value)),
 			// Undocumented `MenuItem.dom`: only adding classes is supported.
 			dom: with_unknown({ addClass: (...names: string[]) => void entry.classes.push(...names) }, on_unknown),
 		},

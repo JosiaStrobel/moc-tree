@@ -4,6 +4,7 @@
  */
 import { Menu, type MenuItem, Platform } from 'obsidian';
 import { type GroupConfig, MenuRecorder } from './menu_model';
+import { menu_tooltips } from './menu_tooltips';
 
 /** Undocumented parts of Menu and MenuItem (Obsidian 1.16.2); every use has a fallback. */
 interface MenuInternals {
@@ -59,7 +60,8 @@ export function record_menu(fill: (menu: Menu) => void): MenuRecorder {
 }
 
 /**
- * Draw the submenus of a shown `dom_menu` in the DOM too; they do not inherit it from their menu.
+ * Draw the submenus of a shown `dom_menu` in the DOM too, with tooltips on long press; they do not
+ * inherit it from their menu.
  * Section submenus exist only once the menu is shown.
  */
 export function dom_submenus(menu: Menu): void {
@@ -67,6 +69,7 @@ export function dom_submenus(menu: Menu): void {
 		const { submenu } = item as MenuItemInternals;
 		if (!submenu) continue;
 		submenu.setUseNativeMenu(false);
+		menu_tooltips(submenu);
 		dom_submenus(submenu);
 	}
 }

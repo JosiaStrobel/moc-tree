@@ -1,6 +1,7 @@
 import { type App, getAllTags, Menu, Notice, type TFile } from 'obsidian';
 import { ChoiceModal, type Choice } from './choice_modal';
 import { t } from './i18n';
+import { item_tooltip } from './menu_tooltips';
 import { remove_entry } from './list_placement';
 import type { PluginSettings } from './settings';
 import { append_links, edit_file, file_at } from './structure_actions';
@@ -80,12 +81,13 @@ function confirm_empty_trash(app: App, settings: PluginSettings, index: Structur
 /** "Move to trash" (with `short`: "Trash") or "Restore", depending on the note's state. */
 export function add_trash_item(menu: Menu, app: App, settings: PluginSettings, file: TFile, short = false): void {
 	const trashed = file_is_trashed(app, settings, file);
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		if (short && !trashed) item_tooltip(item, t('tip.trash'));
 		item
 			.setTitle(t(trashed ? 'menu.restore' : short ? 'menu.trash_short' : 'menu.trash'))
 			.setIcon(trashed ? 'rotate-ccw' : 'trash-2')
-			.onClick(() => void (trashed ? restore(app, settings, file) : move_to_trash(app, settings, file))),
-	);
+			.onClick(() => void (trashed ? restore(app, settings, file) : move_to_trash(app, settings, file)));
+	});
 }
 
 /** Context menu for a row in the trash section: restore and delete (trashed notes), open. */

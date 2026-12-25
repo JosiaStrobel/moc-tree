@@ -1,6 +1,7 @@
 import type { Menu } from 'obsidian';
 import { t } from './i18n';
 import { add_item_class } from './menu_submenus';
+import { item_tooltip } from './menu_tooltips';
 import { is_trashed, type StructureIndex } from './structure_index';
 import type { MoveAction } from './structure_moves';
 import { put_request, type TreeClipboard } from './tree_clipboard';
@@ -13,12 +14,13 @@ export function add_unfile_item(
 	parent: string | null,
 ): void {
 	if (parent === null) return;
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.unfile'));
 		item
 			.setTitle(t('menu.unfile'))
 			.setIcon('folder-minus')
-			.onClick(() => void move({ path, from: parent, to: null, anchor: null, copy: false })),
-	);
+			.onClick(() => void move({ path, from: parent, to: null, anchor: null, copy: false }));
+	});
 }
 
 /**
@@ -68,19 +70,21 @@ export function add_reorder_items(
 
 /** "Move" and "Also file in": pick the entry; the target folder's menu then offers "Put here". */
 export function add_pick_items(menu: Menu, clipboard: TreeClipboard, path: string, parent: string | null): void {
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.move_to'));
 		item
 			.setTitle(t('menu.move_to'))
 			.setIcon('folder-input')
-			.onClick(() => clipboard.set({ path, from: parent, copy: false })),
-	);
+			.onClick(() => clipboard.set({ path, from: parent, copy: false }));
+	});
 	if (parent === null) return;
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.also_file_in'));
 		item
 			.setTitle(t('menu.also_file_in'))
 			.setIcon('copy-plus')
-			.onClick(() => clipboard.set({ path, from: parent, copy: true })),
-	);
+			.onClick(() => clipboard.set({ path, from: parent, copy: true }));
+	});
 }
 
 /**
@@ -100,9 +104,12 @@ export function add_put_item(
 	const pending = clipboard.pending;
 	if (!pending) return false;
 	const request = put_request(index, pending, to, below);
+	const tip =
+		below !== null ? t('tip.put_below') : to === null ? null : to === index.start ? t('tip.put_at_top') : t('tip.put_here');
 	menu.addItem((item) => {
 		// Accent on the whole item (icon too); fallback without the internal dom: only the title.
 		add_item_class(item, 'moc-tree-menu-accent-item');
+		if (tip !== null) item_tooltip(item, tip);
 		item
 			.setTitle(createFragment((el) => el.createSpan({ cls: 'moc-tree-menu-accent', text: title })))
 			.setIcon(below === null ? 'clipboard-paste' : 'arrow-down-to-line')
@@ -131,10 +138,11 @@ export function add_file_at_top_item(
 ): void {
 	const start = index.start;
 	if (start === null || parent !== null || path === start || is_trashed(index, path)) return;
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.file_at_top'));
 		item
 			.setTitle(t('menu.file_at_top'))
 			.setIcon('arrow-up-to-line')
-			.onClick(() => void move({ path, from: null, to: start, anchor: null, copy: false })),
-	);
+			.onClick(() => void move({ path, from: null, to: start, anchor: null, copy: false }));
+	});
 }

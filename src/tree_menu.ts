@@ -1,5 +1,5 @@
 import { type App, type Menu, type PaneType, Platform, type TFile } from 'obsidian';
-import { add_color_item } from './branch_color_menu';
+import { add_color_item, type ShowChoice } from './branch_color_menu';
 import { add_change_title_item } from './change_title';
 import { can_create_shortcuts } from './command_shortcut';
 import { ConvertNoteModal } from './convert_note_modal';
@@ -24,6 +24,7 @@ import {
 	SHOW,
 } from './file_actions';
 import type { MenuPanel } from './menu_panel';
+import { item_tooltip, menu_tooltips } from './menu_tooltips';
 import { dom_menu, dom_submenus, in_sidebar_web_view, open_submenu, record_menu, set_submenu, with_section } from './menu_submenus';
 import type { TreeClipboard } from './tree_clipboard';
 import {
@@ -84,19 +85,21 @@ function add_new_items(menu: Menu, app: App, settings: PluginSettings, entry: Tr
 			.setIcon('file-plus')
 			.onClick(() => void open_new_note_dialog(app, settings, false, file)),
 	);
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.new_folder_here'));
 		item
 			.setTitle(t('menu.new_folder_here'))
 			.setIcon('folder-plus')
-			.onClick(() => void open_new_note_dialog(app, settings, true, file)),
-	);
+			.onClick(() => void open_new_note_dialog(app, settings, true, file));
+	});
 	if (can_create_shortcuts(app)) {
-		menu.addItem((item) =>
+		menu.addItem((item) => {
+			item_tooltip(item, t('tip.new_shortcut_here'));
 			item
 				.setTitle(t('menu.new_shortcut_here'))
 				.setIcon('square-arrow-out-up-right')
-				.onClick(() => open_new_shortcut_dialog(app, settings, file)),
-		);
+				.onClick(() => open_new_shortcut_dialog(app, settings, file));
+		});
 	}
 	if (entry.kind === 'moc') add_embed_here_item(menu, app, settings, file);
 }
@@ -110,27 +113,26 @@ function add_change_items(
 	entry: TreeEntry,
 	file: TFile,
 	parent_path: string | null,
-	event: MouseEvent,
+	show_choice: ShowChoice,
 ): void {
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	add_change_title_item(menu, app, file);
 	// Embeds stay plain notes: a structure list would hide the embedded folder.
 	if (entry.kind !== 'embed') {
-		menu.addItem((item) =>
-			is_folder
-				? item
-						.setTitle(t('menu.to_note'))
-						.setIcon('file')
-						.onClick(() => start_convert_to_note(app, settings, index, entry, parent_path))
-				: item
-						.setTitle(t('menu.to_folder'))
-						.setIcon('folder')
-						.onClick(() => void convert_to_folder(app, settings.structureKey, file)),
-		);
+		menu.addItem((item) => {
+			item_tooltip(item, t(is_folder ? 'tip.to_note' : 'tip.to_folder'));
+			item
+				.setTitle(t(is_folder ? 'menu.to_note' : 'menu.to_folder'))
+				.setIcon(is_folder ? 'file' : 'folder')
+				.onClick(() => {
+					if (is_folder) start_convert_to_note(app, settings, index, entry, parent_path);
+					else void convert_to_folder(app, settings.structureKey, file);
+				});
+		});
 	}
 	// Only top-level folders carry a branch color; everything below inherits it.
 	if (entry.kind === 'moc' && is_top_level(index, parent_path)) {
-		add_color_item(menu, app, file, index.notes.get(file.path)?.color ?? null, event);
+		add_color_item(menu, app, file, index.notes.get(file.path)?.color ?? null, show_choice);
 	}
 	add_trash_item(menu, app, settings, file, true);
 }
@@ -160,6 +162,12 @@ export interface EntryMenuContext {
 /** Called after a reorder move with the new sibling order, which the index does not show yet. */
 type Reopen = (order: string[]) => void;
 
+/** What differs between Obsidian's menu and the panel when an item shows another menu. */
+interface MenuHost {
+	reopen: Reopen;
+	show_choice: ShowChoice;
+}
+
 /** Items of the "Move" submenu. */
 function add_move_items(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, reopen: Reopen): void {
 	const { move, index, clipboard, parent_path } = context;
@@ -173,8 +181,8 @@ function add_move_items(menu: Menu, context: EntryMenuContext, file: TFile, orde
  * Items of a tree row: "Put …" items, "Open note" and "Search in folder" on top, then the submenus "New"
  * (folders), "Change", "Move", "Open" and for other files "Show" plus Obsidian's file-menu items.
  */
-function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, reopen: Reopen): void {
-	const { app, settings, move, index, clipboard, entry, parent_path, event, toggle_subtree, search_in } = context;
+function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, host: MenuHost): void {
+	const { app, settings, move, index, clipboard, entry, parent_path, toggle_subtree, search_in } = context;
 	const key = settings.structureKey;
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	// Files other than notes (PDF, image …) have no frontmatter: no title, no folder, no trash tag.
@@ -213,10 +221,10 @@ function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, ord
 		add_rename_item(menu, app, file, CHANGE);
 		add_delete_item(menu, app, key, index, file, CHANGE);
 	} else {
-		with_section(menu, CHANGE, () => add_change_items(menu, app, settings, index, entry, file, parent_path, event));
+		with_section(menu, CHANGE, () => add_change_items(menu, app, settings, index, entry, file, parent_path, host.show_choice));
 	}
 
-	with_section(menu, MOVE, () => add_move_items(menu, context, file, order, reopen));
+	with_section(menu, MOVE, () => add_move_items(menu, context, file, order, host.reopen));
 
 	const file_items = is_attachment ? collect_file_menu_items(menu, app, file) : null;
 	if (file_items) {
@@ -254,10 +262,16 @@ function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, ord
 function show_obsidian_menu(context: EntryMenuContext, file: TFile, order: readonly string[] | null = null): void {
 	const menu = dom_menu();
 	const reopen: Reopen = (next) => show_obsidian_menu(context, file, next);
+	const show_choice: ShowChoice = (title, fill) => {
+		const choice = dom_menu();
+		fill(choice, () => show_choice(title, fill));
+		choice.showAtMouseEvent(context.event);
+	};
 	const native = in_sidebar_web_view();
 	if (order && native) add_move_items(menu, context, file, order, reopen);
-	else fill_entry_menu(menu, context, file, order, reopen);
+	else fill_entry_menu(menu, context, file, order, { reopen, show_choice });
 	menu.onHide(context.mark());
+	if (!native) menu_tooltips(menu);
 	menu.showAtMouseEvent(context.event);
 	if (native) return;
 	dom_submenus(menu);
@@ -268,7 +282,9 @@ function show_obsidian_menu(context: EntryMenuContext, file: TFile, order: reado
 function show_entry_panel(panel: MenuPanel, context: EntryMenuContext, file: TFile, order: readonly string[] | null = null): void {
 	const { entry, parent_path, get_index } = context;
 	const reopen: Reopen = (next) => show_entry_panel(panel, context, file, next);
-	const recorder = record_menu((menu) => fill_entry_menu(menu, context, file, order, reopen));
+	const show_choice: ShowChoice = (title, fill) =>
+		panel.open_group(title, (redraw) => record_menu((menu) => fill(menu, redraw)).rows());
+	const recorder = record_menu((menu) => fill_entry_menu(menu, context, file, order, { reopen, show_choice }));
 	panel.show({
 		title: entry.name,
 		rows: recorder.rows(),

@@ -28,14 +28,14 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - [x] Suche erweitert (9a–9e: Wörter und Wortgruppen, ähnliche Treffer, Suche im Notiztext mit Fundstelle, Nähe-Regel, Sprung zur Fundstelle; in Obsidian getestet)
 - [x] Eingebettete Ordner (10a–10d, `moc-folder`; in Obsidian getestet)
 - [x] In Ordner suchen (11a–11b; in Obsidian getestet)
+- [x] Menü-Panel am Handy (12a–12d; in Obsidian getestet)
 - [x] Im Community-Katalog veröffentlicht (0.2.1, 2026-12-22)
 
 ## Nächste Schritte
 
-1. Menü-Panel am Handy (Konzept 12, Teilschritte 12a–12d): 12a–12c fertig, weiter mit 12d (Farbauswahl im Panel und Tooltips)
-2. Farbakzent auf dem Tablet prüfen
-3. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
+1. Farbakzent auf dem Tablet prüfen
+2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
+3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
 
 ## Offene Punkte und Ideen
 
@@ -53,13 +53,15 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 - Umschalt-Klick (ganzer Unterbaum auf-/zuklappen) hat eine Obergrenze von 2000 Positionen
 - `@codemirror/state` und `@codemirror/view` stehen in `devDependencies`; Versionen beim Update an die von `obsidian` angleichen (sonst Lint-Warnung)
 - Verknüpfungen nutzen die interne API `app.commands` (`findCommand`, `executeCommandById`, `listCommands`), nach Obsidian-Updates prüfen. Rückfall: ohne API verhalten sich Verknüpfungen wie normale Notizen (Notice beim Klick), „Neue Verknüpfung“ ist ausgeblendet
-- „Put here“ im Kontextmenü färbt das Symbol über das interne `MenuItem.dom` (Rückfall: nur der Titel farbig)
+- „Put here“ im Kontextmenü färbt das Symbol über das interne `MenuItem.dom` (Rückfall: nur der Titel farbig); Tooltips der Menüeinträge brauchen `MenuItem.dom` und `Menu.dom` (Rückfall: ohne Tooltip)
 - Datei-Aktionen: Obsidians Dateimenü-Einträge werden an Symbol und Abschnitt erkannt (`src/file_item_kind.ts`, Stand 1.16.2 am Desktop-Code geprüft: ausgeblendet, weil selbst angeboten, `lucide-file`/`lucide-file-plus` im Abschnitt `open`, `lucide-edit-3` in `action` Rename, `lucide-trash-2` in `danger` Delete, Abschnitt `title` Dateiname am Handy; `lucide-folder-tree` Move, `lucide-bookmark`, `lucide-picture-in-picture-2` neues Fenster, `lucide-arrow-up-right` im Abschnitt `system` erst Standard-App, dann Dateimanager, `lucide-folder-open` im Abschnitt `view`, vor 1.16 `system`, „Reveal file in navigation“, Abschnitt `info.copy`); ändert sich das, landen Einträge an anderer Stelle (harmlos). Jeder Eintrag wird dazu einmal probeweise aufgebaut. Interne APIs mit Rückfall: `Menu.setSectionSubmenu` (sonst flach), zum Wiederöffnen des „Move“-Untermenüs `Menu.items`, `MenuItem.submenu`/`titleEl` und `MenuItem.openSubmenu` bzw. `Menu.openSubmenu`, am Handy `MenuItem.handleEvent` (sonst nur das Hauptmenü); Untermenüs erben `setUseNativeMenu(false)` nicht, daher `dom_submenus` nach dem Anzeigen; Seitenleiste als eigene Web-View erkannt an der Body-Klasse `is-sidebar-web-view` (1.16.2; fehlt sie, klappt ein DOM-Menü die Seitenleiste zu), Core-Plugin `file-explorer` `revealInFolder` (Rückfall für „Reveal file in navigation“, falls Obsidian den Eintrag nicht liefert)
 - Menü-Panel am Handy: Der Abstand unten nutzt Obsidians interne Klasse `has-native-bottom-bar` (Seitenleiste mit „Native interface“, 72 px plus Systemrand, Stand 1.16.2) und `--navbar-*`; ändert sich das, überlappt die Leiste das Panel
 - Zurück-Geste fürs Menü-Panel: fängt das interne `workspace.collapseOpenDrawer` ab (`src/back_gesture.ts`, Stand 1.16.2; fehlt es, schließt die Geste die Seitenleiste). Wirkt nur ohne „Native interface“; mit schließt „Zurück“ direkt die Seitenleiste, der Auslöser ist unbekannt (Ereignis `native-chrome`/`closeSidebar` abzufangen half nicht), als unwichtig zurückgestellt
 - Ältere Testnotizen mit Strich oder Buchstaben-Suffix im Dateinamen bleiben gültig; der Dateiname ist für die Struktur egal
 
 ## Notizen zur letzten Sitzung
+
+- 2026-12-25 (6): 12d umgesetzt: Farbauswahl als weitere Ebene im Panel (`MenuPanel.open_group`), bleibt nach einer Wahl offen (auch am PC), Erklärungen zu Menüeinträgen (`src/menu_tooltips.ts`, Texte `tip.*`), auch in Obsidians Menü am PC und Tablet. In Obsidian getestet.
 
 - 2026-12-25 (5): Suche im Baum startet erst nach 0,5 s Tipppause, mit Enter sofort (`src/search_bar.ts`; Konzept 9). Am PC und Handy getestet.
 

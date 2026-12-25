@@ -3,7 +3,7 @@ import type { App, Menu, TFile } from 'obsidian';
 import { BRANCH_COLORS, type BranchColor, COLOR_KEY, color_class } from './branch_color';
 import { remove_key, set_scalar } from './frontmatter_lines';
 import { t } from './i18n';
-import { dom_menu } from './menu_submenus';
+import { item_tooltip } from './menu_tooltips';
 import { edit_file } from './structure_actions';
 
 /** Write `moc-color` line by line, or remove the line for null; only changed files are written. */
@@ -19,15 +19,8 @@ function dot_title(color: BranchColor): DocumentFragment {
 	});
 }
 
-/** Second menu at the same spot with one entry per color and "None"; the current choice is checked. */
-function show_color_menu(app: App, file: TFile, current: BranchColor | null, event: MouseEvent): void {
-	const menu = dom_menu();
-	const pick = (color: BranchColor | null) => {
-		if (color === current) return;
-		void write_branch_color(app, file, color).catch((error: unknown) => {
-			console.error('moc-tree: writing the branch color failed', error);
-		});
-	};
+/** One entry per color and "None"; the current choice is checked. */
+function add_colors(menu: Menu, current: BranchColor | null, pick: (color: BranchColor | null) => void): void {
 	for (const color of BRANCH_COLORS) {
 		menu.addItem((item) => item.setTitle(dot_title(color)).setChecked(color === current).onClick(() => pick(color)));
 	}
@@ -39,15 +32,49 @@ function show_color_menu(app: App, file: TFile, current: BranchColor | null, eve
 			.setChecked(current === null)
 			.onClick(() => pick(null)),
 	);
-	menu.showAtMouseEvent(event);
 }
 
-/** Add "Color" to a top-level folder's menu; it opens the color choice at the same spot. */
-export function add_color_item(menu: Menu, app: App, file: TFile, current: BranchColor | null, event: MouseEvent): void {
-	menu.addItem((item) =>
+/**
+ * Shows a second menu with the items `fill` adds, in place of the one that was tapped. An item's
+ * action can call `redraw` to keep that menu open with its items filled in anew.
+ */
+export type ShowChoice = (title: string, fill: (menu: Menu, redraw: () => void) => void) => void;
+
+/**
+ * Add "Color" to a top-level folder's menu; it opens the color choice, which stays open after a
+ * pick so several colors can be tried.
+ */
+export function add_color_item(menu: Menu, app: App, file: TFile, current: BranchColor | null, show_choice: ShowChoice): void {
+	// Kept here because the index shows a new color only after the note was read again.
+	let selected = current;
+	/** Last write; quick picks are written one after another, so the last one wins. */
+	let writing: Promise<unknown> = Promise.resolve();
+	const pick = async (color: BranchColor | null) => {
+		const previous = selected;
+		if (color === previous) return;
+		selected = color;
+		let written = false;
+		try {
+			const write = writing.then(() => write_branch_color(app, file, color));
+			writing = write.catch(() => undefined);
+			written = await write;
+		} catch (error) {
+			console.error('moc-tree: writing the branch color failed', error);
+		}
+		if (!written && selected === color) selected = previous;
+	};
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.color'));
 		item
 			.setTitle(t('menu.color'))
 			.setIcon('palette')
-			.onClick(() => show_color_menu(app, file, current, event)),
-	);
+			.onClick(() =>
+				show_choice(t('menu.color'), (colors, redraw) =>
+					add_colors(colors, selected, (color) => {
+						void pick(color);
+						redraw();
+					}),
+				),
+			);
+	});
 }

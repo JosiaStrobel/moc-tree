@@ -899,11 +899,17 @@
 	line-height: var(--line-height-tight);
 }
 
+/* Items without icon (colors) start with their title. */
+.moc-tree-panel-list.is-grid .moc-tree-panel-icon:empty {
+	display: none;
+}
+
 .moc-tree-panel-list.is-grid .moc-tree-panel-item:active {
 	background-color: var(--background-modifier-active-hover);
 }
 
 .moc-tree-panel-list.is-grid .moc-tree-panel-item:last-child:nth-child(odd),
+.moc-tree-panel-list.is-grid .moc-tree-panel-separator + .moc-tree-panel-item:last-child,
 .moc-tree-panel-list.is-grid .moc-tree-panel-item.is-label,
 .moc-tree-panel-list.is-grid .moc-tree-panel-separator {
 	grid-column: 1 / -1;

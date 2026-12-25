@@ -6,6 +6,7 @@ import { build_folder_tree, filter_folder_tree, folder_chain, type FolderNode } 
 import { find_positions } from './tree_find';
 import { FolderSuggestModal } from './folder_suggest_modal';
 import { t } from './i18n';
+import { item_tooltip } from './menu_tooltips';
 import { can_embed, FOLDER_KEY } from './note_folder';
 import { managed_folders } from './scope';
 import type { PluginSettings } from './settings';
@@ -127,7 +128,8 @@ async function create_embed_note(
 /** "Embed folder here" on a folder note: pick a folder, the new embed is appended to the list. */
 export function add_embed_here_item(menu: Menu, app: App, settings: PluginSettings, parent: TFile): void {
 	const managed = managed_folders(settings.newNoteFolder, settings.watchedFolders);
-	menu.addItem((item) =>
+	menu.addItem((item) => {
+		item_tooltip(item, t('tip.embed_folder_here'));
 		item
 			.setTitle(t('menu.embed_folder_here'))
 			.setIcon('folder-symlink')
@@ -137,8 +139,8 @@ export function add_embed_here_item(menu: Menu, app: App, settings: PluginSettin
 					(folder) => void create_embed_note(app, settings, folder.path, parent),
 					(folder) => can_embed(folder.path, managed),
 				).open(),
-			),
-	);
+			);
+	});
 }
 
 /**

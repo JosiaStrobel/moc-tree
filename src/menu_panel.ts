@@ -6,6 +6,7 @@
 import { setIcon } from 'obsidian';
 import { t } from './i18n';
 import type { MenuEntry, MenuRow } from './menu_model';
+import { long_press_tooltips } from './menu_tooltips';
 
 /** Marks tree rows that expand on tap; tapping them keeps the panel open. */
 export const EXPANDABLE_ROW = 'moc-tree-expandable';
@@ -34,8 +35,8 @@ export class MenuPanel {
 	 * that opened it can still send a click, which must not hit whatever is there now.
 	 */
 	private armed = false;
-	/** True while the rows of a group are shown instead of the top level. */
-	private in_group = false;
+	/** Open groups, outermost first; the last one is shown, none means the top level. */
+	private path: readonly MenuGroup[] = [];
 
 	/** `container` is the view's root element, a flex column holding the scroll container. */
 	constructor(private readonly container: HTMLElement) {}
@@ -47,9 +48,30 @@ export class MenuPanel {
 		this.armed = false;
 		this.el ??= this.create();
 		const group = content.rows.find((row) => row.kind === 'group' && row.section === content.open_section);
-		this.render(content, group?.kind === 'group' ? group : null);
+		this.render(content, group?.kind === 'group' ? [group] : []);
 		// After the new entry is marked, so the old one's unmark is recognized as outdated.
 		previous?.on_close();
+	}
+
+	/**
+	 * Open a group inside the shown one, e.g. the colors; for use in an item's action. `get_rows`
+	 * gets a function that draws the group again, which keeps it open after a tap.
+	 */
+	open_group(title: string, get_rows: (redraw: () => void) => MenuRow[]): void {
+		const { content, path } = this;
+		if (!content) return;
+		const draw = () => {
+			if (this.content === content) {
+				this.render(content, [...path, { kind: 'group', section: '', title, icon: '', rows: get_rows(redraw) }]);
+			}
+		};
+		const list = () => this.el?.querySelector('.moc-tree-panel-list');
+		const redraw = () => {
+			const scroll_top = list()?.scrollTop ?? 0;
+			draw();
+			list()?.scrollTo({ top: scroll_top });
+		};
+		draw();
 	}
 
 	/** Close the panel; does nothing while it is closed. */
@@ -61,10 +83,10 @@ export class MenuPanel {
 		content?.on_close();
 	}
 
-	/** Back gesture: from a group to the top level, from there close. False while the panel is closed. */
+	/** Back gesture: from a group one level up, from the top level close. False while the panel is closed. */
 	back(): boolean {
 		if (!this.content) return false;
-		if (this.in_group) this.render(this.content, null);
+		if (this.path.length > 0) this.render(this.content, this.path.slice(0, -1));
 		else this.close();
 		return true;
 	}
@@ -102,21 +124,23 @@ export class MenuPanel {
 		el.addEventListener('pointerdown', () => this.on_pointerdown());
 		// No text selection or browser menu on long press.
 		el.addEventListener('contextmenu', (event) => event.preventDefault());
+		long_press_tooltips(el, '.moc-tree-panel [aria-label]');
 		return el;
 	}
 
-	/** Draw the header and the top level, or the rows of `group` with a "back" button in the header. */
-	private render(content: PanelContent, group: MenuGroup | null): void {
+	/** Draw the header and the top level, or the last group of `path` with a "back" button in the header. */
+	private render(content: PanelContent, path: readonly MenuGroup[]): void {
 		const el = this.el;
 		if (!el) return;
 		el.empty();
-		this.in_group = group !== null;
+		this.path = path;
+		const group = path[path.length - 1] ?? null;
 		const header = el.createDiv({ cls: 'moc-tree-panel-header' });
 		if (group) {
 			const back = header.createDiv({ cls: 'moc-tree-panel-back', attr: { role: 'button', 'aria-label': t('menu.back') } });
 			setIcon(back.createDiv({ cls: 'moc-tree-panel-icon' }), 'chevron-left');
 			back.createDiv({ cls: 'moc-tree-panel-title', text: `${group.title} · ${content.title}` });
-			this.on_tap(back, () => this.render(content, null));
+			this.on_tap(back, () => this.render(content, path.slice(0, -1)));
 		} else header.createDiv({ cls: 'moc-tree-panel-title', text: content.title });
 		const close = header.createDiv({ cls: 'clickable-icon', attr: { role: 'button', 'aria-label': t('menu.close') } });
 		setIcon(close, 'x');
@@ -131,7 +155,7 @@ export class MenuPanel {
 		rows.forEach((row, i) => {
 			if (row.kind === 'group') {
 				strip ??= list.createDiv({ cls: 'moc-tree-panel-groups' });
-				this.add_group(strip, row, () => this.render(content, row));
+				this.add_group(strip, row, () => this.render(content, [...path, row]));
 				return;
 			}
 			const after_groups = strip !== null;
@@ -161,6 +185,7 @@ export class MenuPanel {
 	private add_item(list: HTMLElement, entry: MenuEntry): void {
 		const row = this.add_row(list, entry.title, entry.icon);
 		row.addClasses(entry.classes);
+		if (entry.tooltip !== null) row.setAttr('aria-label', entry.tooltip);
 		row.toggleClass('is-warning', entry.warning);
 		row.toggleClass('is-label', entry.is_label);
 		row.toggleClass('is-disabled', entry.disabled);
@@ -168,12 +193,12 @@ export class MenuPanel {
 		const on_click = entry.on_click;
 		if (entry.disabled || entry.is_label || !on_click) return;
 		this.on_tap(row, (event) => {
-			const content = this.content;
+			const { content, path } = this;
 			try {
 				on_click(event);
 			} finally {
-				// "Move up" and "Move down" show new content themselves and stay open.
-				if (this.content === content) this.close();
+				// "Move up", "Move down", "Color" and the colors draw the panel anew and stay open.
+				if (this.content === content && this.path === path) this.close();
 			}
 		});
 	}

@@ -41,6 +41,7 @@ describe('record_menu_item', () => {
 			warning: true,
 			is_label: true,
 			classes: [],
+			tooltip: null,
 			on_click,
 		});
 		expect(on_click).not.toHaveBeenCalled();
@@ -57,6 +58,14 @@ describe('record_menu_item', () => {
 			item.setTitle('Put here');
 		});
 		expect(entry?.classes).toEqual(['accent']);
+	});
+
+	it('records the tooltip', () => {
+		const entry = record_menu_item((item) => {
+			item.setTitle('Color');
+			(item as MenuItem & { record_tooltip(text: string): void }).record_tooltip('Color of the branch');
+		});
+		expect(entry?.tooltip).toBe('Color of the branch');
 	});
 
 	it('rejects items with a submenu but runs their callback to the end', () => {
