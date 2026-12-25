@@ -8,6 +8,7 @@ import { t } from './i18n';
 import { EXPANDABLE_ROW, type MenuPanel } from './menu_panel';
 import type { PluginSettings } from './settings';
 import { child_entries, type StructureIndex, type TreeEntry } from './structure_index';
+import type { MoveAction } from './structure_moves';
 import type { TreeClipboard } from './tree_clipboard';
 import { embed_problem_text, type EmbedView } from './tree_embeds';
 import type { FolderNode } from './folder_tree';
@@ -42,6 +43,9 @@ export interface EntryHost {
 	search_in: (scope: SearchScope, name: string) => void;
 	/** Current structure, also for menus that stay open while it changes. */
 	get_index: () => StructureIndex;
+	move: MoveAction;
+	/** Row currently drawn for a tree position. */
+	find_row: (key: string) => HTMLElement | null;
 	/** Entry menu below the tree; phones only. */
 	panel: MenuPanel | null;
 	/** Scroll just far enough to show a row. */
@@ -70,8 +74,8 @@ export class TreeEntries {
 	private mark_menu_row(key: string | null, row: HTMLElement): () => void {
 		const token = ++this.menu_token;
 		this.menu_key = key;
-		// After a reorder the tree may be redrawn: the current row for the key replaces `row`.
-		this.set_menu_row(this.menu_row?.isConnected && this.menu_row.dataset.key === key ? this.menu_row : row);
+		// A reorder redraws the tree while the menu is open: the current row for the key replaces `row`.
+		this.set_menu_row(row.isConnected || key === null ? row : this.host.find_row(key));
 		return () => {
 			if (token !== this.menu_token) return;
 			this.menu_key = null;
@@ -169,12 +173,13 @@ export class TreeEntries {
 					? (open: boolean) => this.toggle_subtree(subtree_keys(index, ancestors, path), open)
 					: null;
 			const mark = () => this.mark_menu_row(key, row);
-			const { get_index, search_in, panel } = this.host;
+			const { get_index, move, search_in, panel } = this.host;
 			show_entry_menu({
 				app,
 				settings: this.host.get_settings(),
 				index,
 				get_index,
+				move,
 				clipboard,
 				entry,
 				parent_path: parent,

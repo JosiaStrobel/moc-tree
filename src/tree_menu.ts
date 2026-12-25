@@ -9,6 +9,7 @@ import { open_new_shortcut_dialog } from './new_shortcut';
 import type { PluginSettings } from './settings';
 import { convert_to_folder, convert_to_note, file_at } from './structure_actions';
 import { display_name, type StructureIndex, type TreeEntry } from './structure_index';
+import type { MoveAction } from './structure_moves';
 import { add_trash_item } from './trash_actions';
 import { add_embed_here_item } from './tree_embeds';
 import { add_search_in_item } from './search_in_item';
@@ -141,6 +142,7 @@ export interface EntryMenuContext {
 	index: StructureIndex;
 	/** The index at the time of the call; `index` is the one the row was drawn from. */
 	get_index: () => StructureIndex;
+	move: MoveAction;
 	clipboard: TreeClipboard;
 	entry: TreeEntry;
 	parent_path: string | null;
@@ -160,12 +162,11 @@ type Reopen = (order: string[]) => void;
 
 /** Items of the "Move" submenu. */
 function add_move_items(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, reopen: Reopen): void {
-	const { app, index, clipboard, parent_path } = context;
-	const key = context.settings.structureKey;
-	add_reorder_items(menu, app, key, index, file.path, parent_path, order, reopen);
+	const { move, index, clipboard, parent_path } = context;
+	add_reorder_items(menu, move, index, file.path, parent_path, order, reopen);
 	add_pick_items(menu, clipboard, file.path, parent_path);
-	add_unfile_item(menu, app, key, index, file.path, parent_path);
-	add_file_at_top_item(menu, app, key, index, file.path, parent_path);
+	add_unfile_item(menu, move, file.path, parent_path);
+	add_file_at_top_item(menu, move, index, file.path, parent_path);
 }
 
 /**
@@ -173,7 +174,7 @@ function add_move_items(menu: Menu, context: EntryMenuContext, file: TFile, orde
  * (folders), "Change", "Move", "Open" and for other files "Show" plus Obsidian's file-menu items.
  */
 function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, reopen: Reopen): void {
-	const { app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, search_in } = context;
+	const { app, settings, move, index, clipboard, entry, parent_path, event, toggle_subtree, search_in } = context;
 	const key = settings.structureKey;
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	// Files other than notes (PDF, image …) have no frontmatter: no title, no folder, no trash tag.
@@ -186,12 +187,12 @@ function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, ord
 
 	// "Put here" comes first and highlighted, so a picked entry is filed with one tap.
 	with_section(menu, PUT, () => {
-		if (entry.kind === 'moc') add_put_item(menu, app, key, index, clipboard, file.path);
+		if (entry.kind === 'moc') add_put_item(menu, move, index, clipboard, file.path);
 		if (index.start !== null && is_top_level(index, parent_path)) {
-			add_put_item(menu, app, key, index, clipboard, index.start, t('menu.put_at_top'));
+			add_put_item(menu, move, index, clipboard, index.start, t('menu.put_at_top'));
 		}
 		// "Put below" also works on plain notes: the picked entry goes right after this row in its folder.
-		if (parent_path !== null) add_put_item(menu, app, key, index, clipboard, parent_path, t('menu.put_below'), file.path);
+		if (parent_path !== null) add_put_item(menu, move, index, clipboard, parent_path, t('menu.put_below'), file.path);
 	});
 	// Clicks on shortcuts and embeds do not open the note, so "Open note" comes first.
 	const opens_elsewhere = entry.command !== null || entry.kind === 'embed';

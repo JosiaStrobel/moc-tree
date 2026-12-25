@@ -1,37 +1,25 @@
-import type { App, Menu } from 'obsidian';
+import type { Menu } from 'obsidian';
 import { t } from './i18n';
 import { add_item_class } from './menu_submenus';
 import { is_trashed, type StructureIndex } from './structure_index';
-import { move_entry, type MoveRequest } from './structure_moves';
+import type { MoveAction } from './structure_moves';
 import { put_request, type TreeClipboard } from './tree_clipboard';
-
-/** Bound move for one entry taken from `parent`. */
-function mover(app: App, key: string, index: StructureIndex, path: string, parent: string | null) {
-	return (request: Omit<MoveRequest, 'path' | 'from'>) =>
-		void move_entry(app, key, index, { path, from: parent, ...request });
-}
 
 /** "Remove from folder"; only for entries inside a folder. */
 export function add_unfile_item(
 	menu: Menu,
-	app: App,
-	key: string,
-	index: StructureIndex,
+	move: MoveAction,
 	path: string,
 	parent: string | null,
 ): void {
 	if (parent === null) return;
-	const move = mover(app, key, index, path, parent);
 	menu.addItem((item) =>
 		item
 			.setTitle(t('menu.unfile'))
 			.setIcon('folder-minus')
-			.onClick(() => move({ to: null, anchor: null, copy: false })),
+			.onClick(() => void move({ path, from: parent, to: null, anchor: null, copy: false })),
 	);
 }
-
-/** Reorder moves run one after another, so quick taps build on the file state of the previous move. */
-let reorder_queue: Promise<void> = Promise.resolve();
 
 /**
  * "Move up" and "Move down"; only for entries inside a folder. `order` overrides the sibling order
@@ -39,8 +27,7 @@ let reorder_queue: Promise<void> = Promise.resolve();
  */
 export function add_reorder_items(
 	menu: Menu,
-	app: App,
-	key: string,
+	move: MoveAction,
 	index: StructureIndex,
 	path: string,
 	parent: string | null,
@@ -57,10 +44,7 @@ export function add_reorder_items(
 	const reorder = (neighbor: number, after: boolean) => {
 		const anchor = siblings[neighbor];
 		if (anchor === undefined) return;
-		const request = { path, from: parent, to: parent, anchor: { path: anchor, after }, copy: false };
-		reorder_queue = reorder_queue
-			.then(() => move_entry(app, key, index, request))
-			.catch((error) => console.error('MOC Tree: reorder failed', error));
+		void move({ path, from: parent, to: parent, anchor: { path: anchor, after }, copy: false });
 		const next = [...siblings];
 		next[neighbor] = path;
 		next[position] = anchor;
@@ -106,8 +90,7 @@ export function add_pick_items(menu: Menu, clipboard: TreeClipboard, path: strin
  */
 export function add_put_item(
 	menu: Menu,
-	app: App,
-	key: string,
+	move: MoveAction,
 	index: StructureIndex,
 	clipboard: TreeClipboard,
 	to: string | null,
@@ -127,7 +110,7 @@ export function add_put_item(
 			.onClick(() => {
 				if (!request) return;
 				clipboard.set(null);
-				void move_entry(app, key, index, request);
+				void move(request);
 			});
 	});
 	return true;
@@ -141,8 +124,7 @@ export function is_top_level(index: StructureIndex, parent: string | null): bool
 /** "Add to top level": append an entry without parent (other root or orphan) to the start MOC. */
 export function add_file_at_top_item(
 	menu: Menu,
-	app: App,
-	key: string,
+	move: MoveAction,
 	index: StructureIndex,
 	path: string,
 	parent: string | null,
@@ -153,6 +135,6 @@ export function add_file_at_top_item(
 		item
 			.setTitle(t('menu.file_at_top'))
 			.setIcon('arrow-up-to-line')
-			.onClick(() => void move_entry(app, key, index, { path, from: null, to: start, anchor: null, copy: false })),
+			.onClick(() => void move({ path, from: null, to: start, anchor: null, copy: false })),
 	);
 }

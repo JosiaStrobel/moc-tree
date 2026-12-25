@@ -4,6 +4,7 @@ import { t } from './i18n';
 import { dom_menu } from './menu_submenus';
 import type { PluginSettings } from './settings';
 import type { StructureIndex } from './structure_index';
+import type { MoveAction } from './structure_moves';
 import { show_trash_section_menu } from './trash_actions';
 import type { TreeClipboard } from './tree_clipboard';
 import type { TreeDrag } from './tree_drag';
@@ -44,6 +45,7 @@ export interface SectionHost {
 	app: App;
 	settings: PluginSettings;
 	index: StructureIndex;
+	move: MoveAction;
 	expand: ExpandStore;
 	drag: TreeDrag | null;
 	clipboard: TreeClipboard;
@@ -72,8 +74,7 @@ export function render_orphans(parent_el: HTMLElement, host: SectionHost, filter
 			header.addEventListener('contextmenu', (event) => {
 				event.preventDefault();
 				const menu = dom_menu();
-				const key = host.settings.structureKey;
-				if (add_put_item(menu, host.app, key, index, host.clipboard, null)) menu.showAtMouseEvent(event);
+				if (add_put_item(menu, host.move, index, host.clipboard, null)) menu.showAtMouseEvent(event);
 			});
 		},
 		render_rows: (el) => {

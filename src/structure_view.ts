@@ -12,6 +12,7 @@ import { t } from './i18n';
 import { MenuPanel } from './menu_panel';
 import { type PluginSettings, TREE_SIZES } from './settings';
 import { child_entries, describe_note, type StructureIndex } from './structure_index';
+import type { MoveAction } from './structure_moves';
 import type { StructureStore } from './structure_store';
 import { TreeClipboard } from './tree_clipboard';
 import { TreeDrag } from './tree_drag';
@@ -88,7 +89,8 @@ export class StructureView extends ItemView {
 	) {
 		super(leaf);
 		this.expand = new ExpandStore(this.app);
-		this.drag = Platform.isMobile ? null : new TreeDrag(this.app, get_settings, () => this.store.get_index());
+		const move: MoveAction = (request) => this.store.move(request);
+		this.drag = Platform.isMobile ? null : new TreeDrag(this.app, () => this.store.get_index(), move);
 		this.drag?.attach_keys(this);
 		this.text_index = new TextIndex(this.app, () => text_search_paths(this.store.get_index()));
 		this.panel = Platform.isPhone ? new MenuPanel(this.containerEl) : null;
@@ -104,6 +106,8 @@ export class StructureView extends ItemView {
 			file_actions: (menu, file) => this.file_actions(menu, file),
 			search_in: (scope, name) => this.search?.set_scope(scope, name),
 			get_index: () => this.store.get_index(),
+			move,
+			find_row: (key) => (this.tree_el ? find_row(this.tree_el, key) : null),
 			panel: this.panel,
 			show_row: (row) => this.show_row(row),
 		});
@@ -317,6 +321,7 @@ export class StructureView extends ItemView {
 			app: this.app,
 			settings: this.get_settings(),
 			index,
+			move: (request) => this.store.move(request),
 			expand: this.expand,
 			drag: this.drag,
 			clipboard: this.clipboard,

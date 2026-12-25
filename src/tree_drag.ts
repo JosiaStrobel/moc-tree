@@ -1,8 +1,7 @@
 import type { App, Component } from 'obsidian';
-import type { PluginSettings } from './settings';
 import type { StructureIndex, TreeEntry } from './structure_index';
 import { drop_zone, type Zone } from './drop_zone';
-import { move_entry, move_problem, type MoveRequest } from './structure_moves';
+import { move_problem, type MoveAction, type MoveRequest } from './structure_moves';
 
 const ZONE_CLASSES = [
 	'moc-tree-drop-before',
@@ -32,8 +31,8 @@ export class TreeDrag {
 
 	constructor(
 		private readonly app: App,
-		private readonly get_settings: () => PluginSettings,
 		private readonly get_index: () => StructureIndex,
+		private readonly move: MoveAction,
 	) {}
 
 	/** Track Ctrl/Cmd on the window; listeners are released with the component. */
@@ -131,9 +130,11 @@ export class TreeDrag {
 			const move = this.last_move ?? request(event);
 			this.dragging = null;
 			this.last_move = null;
+			// The move redraws the tree at once, so the dragged row may be gone before its `dragend`.
+			this.copy_at_start = false;
 			if (!move) return;
 			event.preventDefault();
-			void move_entry(this.app, this.get_settings().structureKey, this.get_index(), move);
+			void this.move(move);
 		});
 	}
 

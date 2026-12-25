@@ -1,4 +1,4 @@
-import { type App, Notice, type TFile } from 'obsidian';
+import type { App, TFile } from 'obsidian';
 import { t } from './i18n';
 import { place_list_item, remove_entry } from './list_placement';
 import { wiki_link_path } from './plain_link';
@@ -18,6 +18,9 @@ export interface MoveRequest {
 	copy: boolean;
 }
 
+/** Applies a move and shows it at once (`StructureStore.move`). */
+export type MoveAction = (request: MoveRequest) => Promise<void>;
+
 /** Why a move is not possible, or null if it is fine. */
 export function move_problem(index: StructureIndex, request: MoveRequest): string | null {
 	if (request.to !== null && is_within(index, request.path, request.to)) return t('notice.move_cycle');
@@ -34,17 +37,12 @@ export function links_to(app: App, moc: TFile, target_path: string): (value: str
 }
 
 /**
- * Apply a move. The target is written first, so a failure on the second file leaves the
- * entry filed twice instead of lost.
+ * Write a move to the files; returns false if one could not be edited. The target is written
+ * first, so a failure on the second file leaves the entry filed twice instead of lost.
  */
-export async function move_entry(app: App, key: string, index: StructureIndex, request: MoveRequest): Promise<void> {
-	const problem = move_problem(index, request);
-	if (problem !== null) {
-		new Notice(problem);
-		return;
-	}
+export async function move_entry(app: App, key: string, request: MoveRequest): Promise<boolean> {
 	const entry = file_at(app, request.path);
-	if (!entry) return;
+	if (!entry) return false;
 	const target = file_at(app, request.to);
 	if (target) {
 		const anchor = request.anchor;
@@ -56,10 +54,11 @@ export async function move_entry(app: App, key: string, index: StructureIndex, r
 				new_value: child_item(app, entry, target),
 			}),
 		);
-		if (!placed) return;
+		if (!placed) return false;
 	}
 	const source = file_at(app, request.from);
 	if (source && !request.copy && source.path !== target?.path) {
-		await edit_file(app, source, (text) => remove_entry(text, key, links_to(app, source, entry.path)));
+		return edit_file(app, source, (text) => remove_entry(text, key, links_to(app, source, entry.path)));
 	}
+	return true;
 }
