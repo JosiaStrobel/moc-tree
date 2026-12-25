@@ -19,12 +19,22 @@ interface MenuItemInternals {
 }
 
 /**
- * New menu drawn by Obsidian's own DOM, never by the system. Phones (Obsidian 1.16, "Native
- * interface") and macOS otherwise show a native menu, which ignores item elements: no accent
- * color, no colored dots, no reopened submenu.
+ * True while the active window is a phone sidebar with "Native interface" on (Obsidian 1.16): it
+ * is a web view of its own (undocumented body class). A DOM menu there makes Obsidian close the
+ * sidebar and show the menu over the note.
+ */
+export function in_sidebar_web_view(): boolean {
+	return activeDocument.body.hasClass('is-sidebar-web-view');
+}
+
+/**
+ * New menu drawn by Obsidian's own DOM where possible. A native menu (macOS, phones) ignores item
+ * elements: no accent color, no colored dots, no submenu opened by code. Phone sidebars with
+ * "Native interface" have to use it nevertheless, see `in_sidebar_web_view`.
  */
 export function dom_menu(): Menu {
-	return new Menu().setUseNativeMenu(false);
+	const menu = new Menu();
+	return in_sidebar_web_view() ? menu : menu.setUseNativeMenu(false);
 }
 
 /**
