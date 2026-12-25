@@ -2,9 +2,9 @@
  * Submenus for sections of a menu via Obsidian's undocumented `Menu.setSectionSubmenu`. Without it
  * the menu stays flat; Obsidian then separates the sections by lines.
  */
-import type { Menu, MenuItem } from 'obsidian';
+import { Menu, type MenuItem, Platform } from 'obsidian';
 
-/** Undocumented parts of Menu and MenuItem (Obsidian 1.15.1); every use has a fallback. */
+/** Undocumented parts of Menu and MenuItem (Obsidian 1.16.2); every use has a fallback. */
 interface MenuInternals {
 	setSectionSubmenu?: (section: string, config: { title: string; icon: string }) => unknown;
 	openSubmenu?: (item: unknown) => unknown;
@@ -13,8 +13,31 @@ interface MenuInternals {
 interface MenuItemInternals {
 	dom?: HTMLElement;
 	titleEl?: HTMLElement;
-	submenu?: unknown;
+	submenu?: Menu;
 	openSubmenu?: () => unknown;
+	handleEvent?: (event: MouseEvent) => unknown;
+}
+
+/**
+ * New menu drawn by Obsidian's own DOM, never by the system. Phones (Obsidian 1.16, "Native
+ * interface") and macOS otherwise show a native menu, which ignores item elements: no accent
+ * color, no colored dots, no reopened submenu.
+ */
+export function dom_menu(): Menu {
+	return new Menu().setUseNativeMenu(false);
+}
+
+/**
+ * Draw the submenus of a shown `dom_menu` in the DOM too; they do not inherit it from their menu.
+ * Section submenus exist only once the menu is shown.
+ */
+export function dom_submenus(menu: Menu): void {
+	for (const item of (menu as unknown as MenuInternals).items ?? []) {
+		const { submenu } = item as MenuItemInternals;
+		if (!submenu) continue;
+		submenu.setUseNativeMenu(false);
+		dom_submenus(submenu);
+	}
 }
 
 /** Add `cls` to the element of `item` (undocumented `MenuItem.dom`); without it nothing happens. */
@@ -52,7 +75,9 @@ export function open_submenu(menu: Menu, title: string): void {
 	}) as MenuItemInternals | undefined;
 	if (!item) return;
 	try {
-		if (typeof item.openSubmenu === 'function') item.openSubmenu();
+		// Phones show menus as a sheet: there a tap swaps the submenu in, with a way back.
+		if (Platform.isPhone && typeof item.handleEvent === 'function') item.handleEvent(new MouseEvent('click'));
+		else if (typeof item.openSubmenu === 'function') item.openSubmenu();
 		else if (typeof internals.openSubmenu === 'function') internals.openSubmenu.call(menu, item);
 		else item.dom?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
 	} catch (error) {

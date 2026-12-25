@@ -1,6 +1,7 @@
-import { type App, Menu, setIcon } from 'obsidian';
+import { type App, setIcon } from 'obsidian';
 import type { ExpandStore } from './expand_store';
 import { t } from './i18n';
+import { dom_menu } from './menu_submenus';
 import type { PluginSettings } from './settings';
 import type { StructureIndex } from './structure_index';
 import { show_trash_section_menu } from './trash_actions';
@@ -70,7 +71,7 @@ export function render_orphans(parent_el: HTMLElement, host: SectionHost, filter
 			host.drag?.attach_unfile_target(header);
 			header.addEventListener('contextmenu', (event) => {
 				event.preventDefault();
-				const menu = new Menu();
+				const menu = dom_menu();
 				const key = host.settings.structureKey;
 				if (add_put_item(menu, host.app, key, index, host.clipboard, null)) menu.showAtMouseEvent(event);
 			});

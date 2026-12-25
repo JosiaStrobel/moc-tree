@@ -1,4 +1,4 @@
-import { type App, Menu, type PaneType, Platform, type TFile } from 'obsidian';
+import { type App, type Menu, type PaneType, Platform, type TFile } from 'obsidian';
 import { add_color_item } from './branch_color_menu';
 import { add_change_title_item } from './change_title';
 import { can_create_shortcuts } from './command_shortcut';
@@ -22,7 +22,7 @@ import {
 	OPEN,
 	SHOW,
 } from './file_actions';
-import { open_submenu, set_submenu, with_section } from './menu_submenus';
+import { dom_menu, dom_submenus, open_submenu, set_submenu, with_section } from './menu_submenus';
 import type { TreeClipboard } from './tree_clipboard';
 import {
 	add_file_at_top_item,
@@ -164,7 +164,7 @@ export function show_entry_menu(
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	// Files other than notes (PDF, image …) have no frontmatter: no title, no folder, no trash tag.
 	const is_attachment = index.notes.get(file.path)?.attachment === true;
-	const menu = new Menu();
+	const menu = dom_menu();
 	set_submenu(menu, NEW, t('menu.new_group'), 'plus');
 	set_submenu(menu, CHANGE, t('menu.change_group'), 'pencil');
 	set_submenu(menu, MOVE, t('menu.move_group'), 'arrow-up-down');
@@ -240,5 +240,6 @@ export function show_entry_menu(
 	const unmark = mark?.();
 	if (unmark) menu.onHide(unmark);
 	menu.showAtMouseEvent(event);
+	dom_submenus(menu);
 	if (open_move) open_submenu(menu, t('menu.move_group'));
 }

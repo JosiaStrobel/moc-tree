@@ -4,6 +4,7 @@
  */
 import { type App, type Menu, type MenuItem, type PaneType, Platform, type TFile } from 'obsidian';
 import { ChoiceModal } from './choice_modal';
+import { file_item_kind } from './file_item_kind';
 import { t } from './i18n';
 import { set_submenu } from './menu_submenus';
 import { RenameFileModal } from './rename_file_modal';
@@ -16,18 +17,6 @@ export const FILE_MENU_SOURCE = 'moc-tree';
 /** Menu sections (Obsidian's names, so the order fits its own items); "open" and "system" become submenus. */
 export const OPEN = 'open';
 export const SHOW = 'system';
-
-/**
- * Core file-menu items by icon (Obsidian 1.15.1; titles depend on the language): left out are
- * "Move file to", "Bookmark" and "Open in new window" (replaced by an own item in the right order).
- */
-const HIDDEN_ICONS = new Set(['folder-tree', 'bookmark', 'picture-in-picture-2']);
-/** Icon of "Open in default app" (first) and "Show in system explorer" (desktop, second). */
-const SYSTEM_ICON = 'arrow-up-right';
-/** Icon of the core "Reveal file in navigation" (section "system"). */
-const REVEAL_ICON = 'folder-open';
-/** Section of the core "Copy path" items. */
-const COPY_SECTION = 'info.copy';
 
 /** Undocumented API (Obsidian 1.15.1); without it the own "Reveal file in navigation" is left out. */
 interface FileExplorerPlugin {
@@ -74,11 +63,11 @@ export function collect_file_menu_items(menu: Menu, app: App, file: TFile): File
 	const add_item = menu.addItem.bind(menu);
 	menu.addItem = (callback) => {
 		const { icon, section } = probe(callback);
-		if (icon !== null && HIDDEN_ICONS.has(icon)) return menu;
-		if (icon === REVEAL_ICON && section === SHOW) items.reveal.push(callback);
-		else if (icon === SYSTEM_ICON && section === SHOW) (system_seen++ === 0 ? items.open : items.show).push(callback);
-		else if (section === COPY_SECTION) items.copy.push(callback);
-		else items.other.push(callback);
+		const kind = file_item_kind(icon, section);
+		if (kind === 'hidden') return menu;
+		// Two system items share an icon: "Open in default app" comes first, then "Show in system explorer" (desktop).
+		if (kind === 'system') (system_seen++ === 0 ? items.open : items.show).push(callback);
+		else items[kind].push(callback);
 		return menu;
 	};
 	try {

@@ -1,8 +1,9 @@
 /** "Color" in the context menu of top-level folders: pick or remove the branch color. */
-import { type App, Menu, type TFile } from 'obsidian';
+import type { App, Menu, TFile } from 'obsidian';
 import { BRANCH_COLORS, type BranchColor, COLOR_KEY, color_class } from './branch_color';
 import { remove_key, set_scalar } from './frontmatter_lines';
 import { t } from './i18n';
+import { dom_menu } from './menu_submenus';
 import { edit_file } from './structure_actions';
 
 /** Write `moc-color` line by line, or remove the line for null; only changed files are written. */
@@ -20,7 +21,7 @@ function dot_title(color: BranchColor): DocumentFragment {
 
 /** Second menu at the same spot with one entry per color and "None"; the current choice is checked. */
 function show_color_menu(app: App, file: TFile, current: BranchColor | null, event: MouseEvent): void {
-	const menu = new Menu();
+	const menu = dom_menu();
 	const pick = (color: BranchColor | null) => {
 		if (color === current) return;
 		void write_branch_color(app, file, color).catch((error: unknown) => {
