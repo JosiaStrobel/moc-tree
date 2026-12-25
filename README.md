@@ -89,6 +89,9 @@ In Obsidian, open **Settings → Community plugins → Browse**, search for **MO
 - **Desktop:** drag and drop. Drop on the middle of a folder to put the entry at its end, on the top or bottom edge of a row to place it before or after. Hold Ctrl (macOS: ⌘) before dragging to file the entry additionally instead of moving it.
 - **Touch and desktop:** **Move** or **Also file in** in the context menu selects the entry; then choose **Put here** on a folder or **Put below** on any entry. **Move up** / **Move down** change the order, **Remove from folder** unfiles an entry.
 - **Convert to folder** / **Convert to note** turn a note into a folder note and back. If a folder still has entries, you choose whether they move to the parent folder.
+- **Phone:** press and hold an entry to open its menu in a panel below the tree. The tree stays visible and can be scrolled meanwhile.
+
+<img src="docs/images/phone.png" width="300" alt="Structure sidebar on a phone with the menu panel below the tree">
 
 ### Titles and links
 
