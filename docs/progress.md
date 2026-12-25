@@ -32,9 +32,10 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Nächste Schritte
 
-1. Farbakzent auf dem Tablet prüfen
-2. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
-3. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
+1. Menü-Panel am Handy (Konzept 12, Teilschritte 12a–12d): 12a fertig, weiter mit 12b (Panel anzeigen, `src/menu_model.ts` in `show_entry_menu` nutzen)
+2. Farbakzent auf dem Tablet prüfen
+3. Im echten Vault prüfen: Strukturdatei per Git teilen, nach Pull auf zweitem Gerät keine Änderung an der Datei
+4. Brotkrumen: Pfad der aktiven Notiz unter dem Suchfeld, Glieder anklickbar
 
 ## Offene Punkte und Ideen
 
@@ -58,8 +59,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
+- 2026-12-25 (2): Menü-Panel am Handy im Konzept abgestimmt (Punkt 12) und 12a umgesetzt: `src/menu_model.ts` nimmt Menüeinträge über einen Stellvertreter als Daten auf (`record_menu_item`) und ordnet sie nach Gruppen (`MenuRecorder`), mit Tests. Noch nicht angebunden, in Obsidian ändert sich nichts. Build, Lint, Tests ok.
+
 - 2026-12-25: „Native interface“ (Obsidian 1.16): Baum-Menü, Farbauswahl und „Put here“ bei den Waisen mit `dom_menu()` (`src/menu_submenus.ts`), Untermenüs per `dom_submenus`; „Move“-Untermenü öffnet am Handy über `handleEvent` wieder. Datei-Menüs: Obsidian ergänzt seit 1.16 bei `file-menu` selbst Open, Rename, Move, Delete; doppelte Einträge ausgeblendet (`src/file_item_kind.ts` mit Tests). Build, Lint, 264 Tests ok; am PC und Handy getestet (Native interface an und aus). Danach Fehler behoben: Am Handy mit Native interface ist die Seitenleiste eine eigene Web-View; ein DOM-Menü klappt sie zu und erscheint über der letzten Notiz. `dom_menu()` lässt das Menü dort jetzt nativ (`in_sidebar_web_view`), nach „Move up/down“ kommen die „Move“-Einträge als flaches Menü; Farbpunkte und Akzentfarbe fehlen dort. Am Handy getestet. Release 0.2.2 mit allen diesen Änderungen (kurz nach dem Veröffentlichen einmal ersetzt, da noch ohne Downloads).
 
 - 2026-12-22 (6): Ergebnis der automatischen Prüfung (0.2.0) umgesetzt: `:has` aus `styles.css` entfernt („Put here“ färbt Symbol und Titel über die Klasse `moc-tree-menu-accent-item` am internen `MenuItem.dom`, `add_item_class` in `src/menu_submenus.ts`; Rückfall: nur der Titel farbig); Warnung zu `clip-path` bewusst belassen (Chromium unterstützt `polygon()` vollständig); README-Abschnitt „Privacy“ legt Vault-Enumeration offen; Release-Notes künftig per `gh release edit --notes` am Draft (auch 0.2.0 nachgetragen).
-
-- 2026-12-22 (5): Release 0.2.0 veröffentlicht und per BRAT getestet; Einreichen jetzt über community.obsidian.md (Eintrag angelegt, automatische Prüfung läuft). Seitenleiste „Struktur“ öffnet sich beim Einschalten des Plugins (`onUserEnable` in `src/main.ts`, Konzept 5); am PC getestet, kommt mit 0.2.1.
