@@ -7,6 +7,7 @@ import { SearchBar } from './search_bar';
 import { scope_name, type SearchScope } from './search_scope';
 import { TextIndex } from './text_index';
 import { t } from './i18n';
+import { MenuPanel } from './menu_panel';
 import { type PluginSettings, TREE_SIZES } from './settings';
 import { child_entries, describe_note, type StructureIndex } from './structure_index';
 import type { StructureStore } from './structure_store';
@@ -64,6 +65,8 @@ export class StructureView extends ItemView {
 	/** Entry picked with "Move" or "Also file in", put with "Put here" (touch-friendly moving). */
 	private readonly clipboard = new TreeClipboard(() => this.render());
 	private readonly entries: TreeEntries;
+	/** Entry menu below the tree on phones, where Obsidian's menu would block scrolling. */
+	private readonly panel: MenuPanel | null;
 	private pending_el: HTMLElement | null = null;
 	private search: SearchBar | null = null;
 	/** Note text for the text search, read only while it is switched on. */
@@ -85,6 +88,7 @@ export class StructureView extends ItemView {
 		this.drag = Platform.isMobile ? null : new TreeDrag(this.app, get_settings, () => this.store.get_index());
 		this.drag?.attach_keys(this);
 		this.text_index = new TextIndex(this.app, () => text_search_paths(this.store.get_index()));
+		this.panel = Platform.isPhone ? new MenuPanel(this.containerEl) : null;
 		this.entries = new TreeEntries({
 			app: this.app,
 			get_settings,
@@ -96,6 +100,8 @@ export class StructureView extends ItemView {
 			embeds: () => this.embed_view,
 			file_actions: (menu, file) => this.file_actions(menu, file),
 			search_in: (scope, name) => this.search?.set_scope(scope, name),
+			get_index: () => this.store.get_index(),
+			panel: this.panel,
 		});
 	}
 
@@ -137,6 +143,12 @@ export class StructureView extends ItemView {
 		this.pending_el = header.createDiv({ cls: 'moc-tree-pending-bar' });
 		this.tree_el = this.contentEl.createDiv({ cls: 'moc-tree-tree' });
 		this.registerDomEvent(this.contentEl, 'pointerdown', (event) => this.entries.snippet.close_unless_inside(event.target));
+		const panel = this.panel;
+		if (panel) {
+			this.registerDomEvent(this.contentEl, 'pointerdown', () => panel.on_pointerdown(), true);
+			this.registerDomEvent(this.tree_el, 'click', (event) => panel.on_tree_click(event), true);
+			this.register(() => panel.close());
+		}
 		this.registerDomEvent(this.contentEl, 'keydown', (event) => {
 			if (event.key === 'Escape' && this.clipboard.pending) this.clipboard.set(null);
 		});
@@ -144,6 +156,7 @@ export class StructureView extends ItemView {
 			this.store.on_change(() => {
 				this.text_index.refresh();
 				this.render();
+				this.panel?.revalidate();
 			}),
 		);
 		this.registerEvent(

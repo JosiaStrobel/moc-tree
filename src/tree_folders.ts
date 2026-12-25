@@ -11,6 +11,7 @@ import {
 	type FolderNode,
 } from './folder_tree';
 import { t } from './i18n';
+import { EXPANDABLE_ROW } from './menu_panel';
 import { add_search_in_item } from './search_in_item';
 import { is_in_folders } from './scope';
 import { query_terms } from './search_query';
@@ -173,6 +174,7 @@ function create_folder_row(
 ): HTMLElement {
 	const row = item_el.createDiv({ cls: 'tree-item-self is-clickable moc-tree-row' });
 	row.addClass(node.kind === 'folder' ? 'moc-tree-moc' : 'moc-tree-note');
+	row.toggleClass(EXPANDABLE_ROW, node.kind === 'folder');
 	row.toggleClass('is-open', is_open);
 	row.dataset.depth = String(Math.min(depth, MAX_INDENT_DEPTH));
 	row.dataset.key = key;

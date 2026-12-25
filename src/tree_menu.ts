@@ -22,7 +22,8 @@ import {
 	OPEN,
 	SHOW,
 } from './file_actions';
-import { dom_menu, dom_submenus, in_sidebar_web_view, open_submenu, set_submenu, with_section } from './menu_submenus';
+import type { MenuPanel } from './menu_panel';
+import { dom_menu, dom_submenus, in_sidebar_web_view, open_submenu, record_menu, set_submenu, with_section } from './menu_submenus';
 import type { TreeClipboard } from './tree_clipboard';
 import {
 	add_file_at_top_item,
@@ -133,58 +134,50 @@ function add_change_items(
 	add_trash_item(menu, app, settings, file, true);
 }
 
-/**
- * Context menu for a tree row: "Put …" items, "Open note" and "Search in folder" on top, then the submenus "New"
- * (folders), "Change", "Move", "Open" and for other files "Show" plus Obsidian's file-menu items.
- * After "Move up"/"Move down" the menu reopens with its "Move" submenu, so an entry moves several
- * steps quickly; where the menu is native, submenus cannot be opened by code and only the "Move"
- * items are shown.
- */
-export function show_entry_menu(
-	app: App,
-	settings: PluginSettings,
-	index: StructureIndex,
-	clipboard: TreeClipboard,
-	entry: TreeEntry,
-	parent_path: string | null,
-	event: MouseEvent,
+/** What the menu of a tree row works on. */
+export interface EntryMenuContext {
+	app: App;
+	settings: PluginSettings;
+	index: StructureIndex;
+	/** The index at the time of the call; `index` is the one the row was drawn from. */
+	get_index: () => StructureIndex;
+	clipboard: TreeClipboard;
+	entry: TreeEntry;
+	parent_path: string | null;
+	event: MouseEvent;
 	/** Expands (true) or collapses (false) the folder with all subfolders; folders only. */
-	toggle_subtree: ((expand: boolean) => void) | null = null,
-	/** Sibling order after reorder moves the index does not show yet. */
-	order: readonly string[] | null = null,
-	/** Open the "Move" submenu right away (after a reorder move). */
-	open_move = false,
+	toggle_subtree: ((expand: boolean) => void) | null;
 	/** Marks the row while the menu is open; returns the unmark, called when the menu closes. */
-	mark: (() => () => void) | null = null,
+	mark: () => () => void;
 	/** Limit the sidebar search to a folder ("Search in folder"). */
-	search_in: ((scope: SearchScope, name: string) => void) | null = null,
-): void {
-	const file = file_at(app, entry.path);
-	if (!file || entry.kind === 'dead') return;
+	search_in: (scope: SearchScope, name: string) => void;
+	/** Shows the menu below the tree instead of Obsidian's menu; phones only. */
+	panel: MenuPanel | null;
+}
+
+/** Called after a reorder move with the new sibling order, which the index does not show yet. */
+type Reopen = (order: string[]) => void;
+
+/** Items of the "Move" submenu. */
+function add_move_items(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, reopen: Reopen): void {
+	const { app, index, clipboard, parent_path } = context;
+	const key = context.settings.structureKey;
+	add_reorder_items(menu, app, key, index, file.path, parent_path, order, reopen);
+	add_pick_items(menu, clipboard, file.path, parent_path);
+	add_unfile_item(menu, app, key, index, file.path, parent_path);
+	add_file_at_top_item(menu, app, key, index, file.path, parent_path);
+}
+
+/**
+ * Items of a tree row: "Put …" items, "Open note" and "Search in folder" on top, then the submenus "New"
+ * (folders), "Change", "Move", "Open" and for other files "Show" plus Obsidian's file-menu items.
+ */
+function fill_entry_menu(menu: Menu, context: EntryMenuContext, file: TFile, order: readonly string[] | null, reopen: Reopen): void {
+	const { app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, search_in } = context;
 	const key = settings.structureKey;
 	const is_folder = entry.kind === 'moc' || entry.kind === 'cycle';
 	// Files other than notes (PDF, image …) have no frontmatter: no title, no folder, no trash tag.
 	const is_attachment = index.notes.get(file.path)?.attachment === true;
-	const menu = dom_menu();
-	const reopen = (next: string[]) =>
-		show_entry_menu(app, settings, index, clipboard, entry, parent_path, event, toggle_subtree, next, true, mark, search_in);
-	const add_move_items = () => {
-		add_reorder_items(menu, app, key, index, file.path, parent_path, order, reopen);
-		add_pick_items(menu, clipboard, file.path, parent_path);
-		add_unfile_item(menu, app, key, index, file.path, parent_path);
-		add_file_at_top_item(menu, app, key, index, file.path, parent_path);
-	};
-	const native = in_sidebar_web_view();
-	const show = () => {
-		const unmark = mark?.();
-		if (unmark) menu.onHide(unmark);
-		menu.showAtMouseEvent(event);
-	};
-	if (open_move && native) {
-		add_move_items();
-		show();
-		return;
-	}
 	set_submenu(menu, NEW, t('menu.new_group'), 'plus');
 	set_submenu(menu, CHANGE, t('menu.change_group'), 'pencil');
 	set_submenu(menu, MOVE, t('menu.move_group'), 'arrow-up-down');
@@ -211,7 +204,7 @@ export function show_entry_menu(
 			: null;
 	with_section(menu, TOP, () => {
 		if (opens_elsewhere) add_open_item(menu, app, file, t('menu.open_note'), 'file-input', false);
-		if (scope && search_in) add_search_in_item(menu, () => search_in(scope, entry.name));
+		if (scope) add_search_in_item(menu, () => search_in(scope, entry.name));
 	});
 
 	if (is_folder) with_section(menu, NEW, () => add_new_items(menu, app, settings, entry, file));
@@ -222,7 +215,7 @@ export function show_entry_menu(
 		with_section(menu, CHANGE, () => add_change_items(menu, app, settings, index, entry, file, parent_path, event));
 	}
 
-	with_section(menu, MOVE, add_move_items);
+	with_section(menu, MOVE, () => add_move_items(menu, context, file, order, reopen));
 
 	const file_items = is_attachment ? collect_file_menu_items(menu, app, file) : null;
 	if (file_items) {
@@ -250,8 +243,58 @@ export function show_entry_menu(
 			if (Platform.isDesktopApp) add_open_item(menu, app, file, t('menu.open_new_window'), 'picture-in-picture-2', 'window');
 		});
 	}
-	show();
+}
+
+/**
+ * Obsidian's own menu. After "Move up"/"Move down" it reopens (`order` set) with its "Move"
+ * submenu, so an entry moves several steps quickly; where the menu is native, submenus cannot be
+ * opened by code and only the "Move" items are shown.
+ */
+function show_obsidian_menu(context: EntryMenuContext, file: TFile, order: readonly string[] | null = null): void {
+	const menu = dom_menu();
+	const reopen: Reopen = (next) => show_obsidian_menu(context, file, next);
+	const native = in_sidebar_web_view();
+	if (order && native) add_move_items(menu, context, file, order, reopen);
+	else fill_entry_menu(menu, context, file, order, reopen);
+	menu.onHide(context.mark());
+	menu.showAtMouseEvent(context.event);
 	if (native) return;
 	dom_submenus(menu);
-	if (open_move) open_submenu(menu, t('menu.move_group'));
+	if (order) open_submenu(menu, t('menu.move_group'));
+}
+
+/** The same items in the panel below the tree; after a reorder move it stays in its "Move" group. */
+function show_entry_panel(panel: MenuPanel, context: EntryMenuContext, file: TFile, order: readonly string[] | null = null): void {
+	const { entry, parent_path, get_index } = context;
+	const reopen: Reopen = (next) => show_entry_panel(panel, context, file, next);
+	const recorder = record_menu((menu) => fill_entry_menu(menu, context, file, order, reopen));
+	panel.show({
+		title: entry.name,
+		rows: recorder.rows(),
+		open_section: order ? MOVE : null,
+		on_more: recorder.incomplete ? () => show_obsidian_menu(context, file) : null,
+		on_close: context.mark(),
+		is_current: () => {
+			const index = get_index();
+			if (parent_path === null) return index.notes.has(file.path);
+			return index.children.get(parent_path)?.some((child) => child.path === file.path) ?? false;
+		},
+	});
+}
+
+/** Context menu for a tree row: the panel where there is one, otherwise Obsidian's menu. */
+export function show_entry_menu(context: EntryMenuContext): void {
+	const { app, entry, panel } = context;
+	const file = file_at(app, entry.path);
+	if (!file || entry.kind === 'dead') return;
+	if (panel) {
+		try {
+			show_entry_panel(panel, context, file);
+			return;
+		} catch (error) {
+			console.error('MOC Tree: showing the menu panel failed', error);
+			panel.close();
+		}
+	}
+	show_obsidian_menu(context, file);
 }

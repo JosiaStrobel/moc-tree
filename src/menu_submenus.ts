@@ -3,10 +3,11 @@
  * the menu stays flat; Obsidian then separates the sections by lines.
  */
 import { Menu, type MenuItem, Platform } from 'obsidian';
+import { type GroupConfig, MenuRecorder } from './menu_model';
 
 /** Undocumented parts of Menu and MenuItem (Obsidian 1.16.2); every use has a fallback. */
 interface MenuInternals {
-	setSectionSubmenu?: (section: string, config: { title: string; icon: string }) => unknown;
+	setSectionSubmenu?: (section: string, config: GroupConfig) => unknown;
 	openSubmenu?: (item: unknown) => unknown;
 	items?: unknown[];
 }
@@ -35,6 +36,26 @@ export function in_sidebar_web_view(): boolean {
 export function dom_menu(): Menu {
 	const menu = new Menu();
 	return in_sidebar_web_view() ? menu : menu.setUseNativeMenu(false);
+}
+
+/**
+ * Collect what `fill` adds to a menu instead of showing it. `fill` gets a real menu that is never
+ * shown, because the file-menu event hands it to other plugins.
+ */
+export function record_menu(fill: (menu: Menu) => void): MenuRecorder {
+	const recorder = new MenuRecorder();
+	const menu = new Menu();
+	menu.addItem = (callback) => {
+		recorder.add_item(callback);
+		return menu;
+	};
+	menu.addSeparator = () => {
+		recorder.add_separator();
+		return menu;
+	};
+	(menu as unknown as MenuInternals).setSectionSubmenu = (section, config) => recorder.set_group(section, config);
+	fill(menu);
+	return recorder;
 }
 
 /**

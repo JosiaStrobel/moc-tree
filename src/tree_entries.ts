@@ -5,6 +5,7 @@ import { DoubleClickTracker } from './double_click';
 import { position_key } from './expand_state';
 import type { ExpandStore } from './expand_store';
 import { t } from './i18n';
+import { EXPANDABLE_ROW, type MenuPanel } from './menu_panel';
 import type { PluginSettings } from './settings';
 import { child_entries, type StructureIndex, type TreeEntry } from './structure_index';
 import type { TreeClipboard } from './tree_clipboard';
@@ -39,6 +40,10 @@ export interface EntryHost {
 	file_actions: (menu: Menu, file: TFile) => void;
 	/** Limit the search to a folder ("Search in folder"). */
 	search_in: (scope: SearchScope, name: string) => void;
+	/** Current structure, also for menus that stay open while it changes. */
+	get_index: () => StructureIndex;
+	/** Entry menu below the tree; phones only. */
+	panel: MenuPanel | null;
 }
 
 /** Renders tree entries recursively and handles their clicks. */
@@ -120,6 +125,7 @@ export class TreeEntries {
 			embed_problem: embed?.problem ?? null,
 		});
 		row_el = row;
+		row.toggleClass(EXPANDABLE_ROW, expandable);
 		if (key !== null && key === this.menu_key) this.set_menu_row(row);
 		if (text_hit) {
 			row.addEventListener('pointerenter', (event) => {
@@ -156,7 +162,23 @@ export class TreeEntries {
 					? (open: boolean) => this.toggle_subtree(subtree_keys(index, ancestors, path), open)
 					: null;
 			const mark = () => this.mark_menu_row(key, row);
-			show_entry_menu(app, this.host.get_settings(), index, clipboard, entry, parent, event, toggle, null, false, mark, this.host.search_in);
+			const { get_index, search_in, panel } = this.host;
+			show_entry_menu({
+				app,
+				settings: this.host.get_settings(),
+				index,
+				get_index,
+				clipboard,
+				entry,
+				parent_path: parent,
+				event,
+				toggle_subtree: toggle,
+				mark,
+				search_in,
+				panel,
+			});
+			// The panel makes the tree shorter; keep the pressed row in view.
+			if (panel) row.scrollIntoView({ block: 'nearest' });
 		});
 
 		if (is_open && path !== null) {
