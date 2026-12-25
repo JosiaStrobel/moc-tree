@@ -1,7 +1,7 @@
 {
 	"id": "moc-tree",
 	"name": "MOC Tree",
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"minAppVersion": "1.13.0",
 	"description": "Structure notes without folders: MOC notes with a children list form a tree in the sidebar.",
 	"author": "Josias Strobel",

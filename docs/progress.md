@@ -61,6 +61,8 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
+- 2026-12-25 (7): Release 0.2.3 vorbereitet (Draft auf GitHub: Menü-Panel, sofort sichtbares Verschieben, Suche nach Tipppause, Tooltips); veröffentlicht der Nutzer.
+
 - 2026-12-25 (6): 12d umgesetzt: Farbauswahl als weitere Ebene im Panel (`MenuPanel.open_group`), bleibt nach einer Wahl offen (auch am PC), Erklärungen zu Menüeinträgen (`src/menu_tooltips.ts`, Texte `tip.*`), auch in Obsidians Menü am PC und Tablet. In Obsidian getestet.
 
 - 2026-12-25 (5): Suche im Baum startet erst nach 0,5 s Tipppause, mit Enter sofort (`src/search_bar.ts`; Konzept 9). Am PC und Handy getestet.
