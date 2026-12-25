@@ -881,3 +881,30 @@
 	margin: var(--size-2-1) var(--size-4-2);
 	background-color: var(--background-modifier-border);
 }
+
+/* Inside a group: items as tiles in two columns; a single last one takes the full width. */
+.moc-tree-panel-list.is-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-content: start;
+	gap: var(--size-4-1);
+	padding-block: var(--size-4-1);
+}
+
+.moc-tree-panel-list.is-grid .moc-tree-panel-item {
+	gap: var(--size-4-2);
+	min-height: 44px;
+	background-color: var(--background-modifier-hover);
+	font-size: var(--font-ui-small);
+	line-height: var(--line-height-tight);
+}
+
+.moc-tree-panel-list.is-grid .moc-tree-panel-item:active {
+	background-color: var(--background-modifier-active-hover);
+}
+
+.moc-tree-panel-list.is-grid .moc-tree-panel-item:last-child:nth-child(odd),
+.moc-tree-panel-list.is-grid .moc-tree-panel-item.is-label,
+.moc-tree-panel-list.is-grid .moc-tree-panel-separator {
+	grid-column: 1 / -1;
+}

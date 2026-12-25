@@ -123,6 +123,8 @@ export class MenuPanel {
 		this.on_tap(close, () => this.close());
 
 		const list = el.createDiv({ cls: 'moc-tree-panel-list' });
+		// Items of a group are tiles in two columns, e.g. "Move up" next to "Move down".
+		list.toggleClass('is-grid', group !== null);
 		const rows = group?.rows ?? content.rows;
 		/** Strip of the current run of groups; groups sit side by side to save height. */
 		let strip: HTMLElement | null = null;

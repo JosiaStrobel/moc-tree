@@ -61,7 +61,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
-- 2026-12-25 (4): Verschieben sofort sichtbar (Vorschau im Index statt Warten auf Metadaten und Entprellung, `src/move_preview.ts` mit Tests, `StructureStore.move`; Konzept 12, „Sofort sichtbar“). Build, Lint, 287 Tests ok; am PC und Handy getestet.
+- 2026-12-25 (4): Verschieben sofort sichtbar (Vorschau im Index statt Warten auf Metadaten und Entprellung, `src/move_preview.ts` mit Tests, `StructureStore.move`; Konzept 12, „Sofort sichtbar“). Build, Lint, 287 Tests ok; am PC und Handy getestet. Danach: Einträge in den Gruppen des Menü-Panels als Kacheln in zwei Spalten; am Handy getestet.
 
 - 2026-12-25 (3): 12c umgesetzt: Zurück-Geste (Gruppe → oberste Ebene → Panel zu, `src/back_gesture.ts`), Zeile bleibt nach „Move up“/„Move down“ sichtbar, auch unter dem fixierten Kopf (`src/row_scroll.ts`), beides mit Tests. Am Handy getestet: Zurück-Taste geht ohne „Native interface“, mit nicht (zurückgestellt, siehe „Bekannte Probleme“); „Zeile im Bild halten“ in Ordnung. Build, Lint, 283 Tests ok.
 
