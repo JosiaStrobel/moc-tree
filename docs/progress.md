@@ -58,7 +58,7 @@ _Aktueller Stand, wird nach jeder Arbeitssitzung aktualisiert. Details erledigte
 
 ## Notizen zur letzten Sitzung
 
-- 2026-12-25: „Native interface“ (Obsidian 1.16): Baum-Menü, Farbauswahl und „Put here“ bei den Waisen mit `dom_menu()` (`src/menu_submenus.ts`), Untermenüs per `dom_submenus`; „Move“-Untermenü öffnet am Handy über `handleEvent` wieder. Datei-Menüs: Obsidian ergänzt seit 1.16 bei `file-menu` selbst Open, Rename, Move, Delete; doppelte Einträge ausgeblendet (`src/file_item_kind.ts` mit Tests). Build, Lint, 264 Tests ok; am PC und Handy getestet (Native interface an und aus).
+- 2026-12-25: „Native interface“ (Obsidian 1.16): Baum-Menü, Farbauswahl und „Put here“ bei den Waisen mit `dom_menu()` (`src/menu_submenus.ts`), Untermenüs per `dom_submenus`; „Move“-Untermenü öffnet am Handy über `handleEvent` wieder. Datei-Menüs: Obsidian ergänzt seit 1.16 bei `file-menu` selbst Open, Rename, Move, Delete; doppelte Einträge ausgeblendet (`src/file_item_kind.ts` mit Tests). Build, Lint, 264 Tests ok; am PC und Handy getestet (Native interface an und aus). Release 0.2.2 mit diesen Änderungen.
 
 - 2026-12-22 (6): Ergebnis der automatischen Prüfung (0.2.0) umgesetzt: `:has` aus `styles.css` entfernt („Put here“ färbt Symbol und Titel über die Klasse `moc-tree-menu-accent-item` am internen `MenuItem.dom`, `add_item_class` in `src/menu_submenus.ts`; Rückfall: nur der Titel farbig); Warnung zu `clip-path` bewusst belassen (Chromium unterstützt `polygon()` vollständig); README-Abschnitt „Privacy“ legt Vault-Enumeration offen; Release-Notes künftig per `gh release edit --notes` am Draft (auch 0.2.0 nachgetragen).
 
