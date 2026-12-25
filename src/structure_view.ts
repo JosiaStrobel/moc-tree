@@ -1,8 +1,10 @@
 import { debounce, ItemView, type Menu, Notice, Platform, type TAbstractFile, type TFile, type WorkspaceLeaf } from 'obsidian';
+import { on_back_gesture } from './back_gesture';
 import { add_file_actions } from './file_actions';
 import { color_class } from './branch_color';
 import { position_key } from './expand_state';
 import { ExpandStore } from './expand_store';
+import { keep_row_visible, sibling_position } from './row_scroll';
 import { SearchBar } from './search_bar';
 import { scope_name, type SearchScope } from './search_scope';
 import { TextIndex } from './text_index';
@@ -71,6 +73,7 @@ export class StructureView extends ItemView {
 	private search: SearchBar | null = null;
 	/** Note text for the text search, read only while it is switched on. */
 	private readonly text_index: TextIndex;
+	private header_el: HTMLElement | null = null;
 	private tree_el: HTMLElement | null = null;
 	/** Real folders below embeds, read on every render. */
 	private embed_view: EmbedView = { folders: { trees: new Map(), problems: new Map() }, hits: new Map() };
@@ -102,6 +105,7 @@ export class StructureView extends ItemView {
 			search_in: (scope, name) => this.search?.set_scope(scope, name),
 			get_index: () => this.store.get_index(),
 			panel: this.panel,
+			show_row: (row) => this.show_row(row),
 		});
 	}
 
@@ -122,6 +126,7 @@ export class StructureView extends ItemView {
 		this.contentEl.empty();
 		this.contentEl.addClass('moc-tree-view');
 		const header = this.contentEl.createDiv({ cls: 'moc-tree-header' });
+		this.header_el = header;
 		const toolbar = render_toolbar(header, [
 			{
 				icon: 'locate-fixed',
@@ -148,6 +153,7 @@ export class StructureView extends ItemView {
 			this.registerDomEvent(this.contentEl, 'pointerdown', () => panel.on_pointerdown(), true);
 			this.registerDomEvent(this.tree_el, 'click', (event) => panel.on_tree_click(event), true);
 			this.register(() => panel.close());
+			this.register(on_back_gesture(this.app.workspace, this.leaf, () => panel.back()));
 		}
 		this.registerDomEvent(this.contentEl, 'keydown', (event) => {
 			if (event.key === 'Escape' && this.clipboard.pending) this.clipboard.set(null);
@@ -155,8 +161,12 @@ export class StructureView extends ItemView {
 		this.register(
 			this.store.on_change(() => {
 				this.text_index.refresh();
+				const position = sibling_position(this.entries.marked_row);
 				this.render();
 				this.panel?.revalidate();
+				// "Move up" and "Move down" keep the panel open: follow the entry to its new place.
+				const row = this.panel ? this.entries.marked_row : null;
+				if (row && position !== -1 && sibling_position(row) !== position) this.show_row(row);
 			}),
 		);
 		this.registerEvent(
@@ -180,6 +190,11 @@ export class StructureView extends ItemView {
 		this.register(() => redraw.cancel());
 		this.render();
 		await Promise.resolve();
+	}
+
+	/** Scroll just far enough to show `row` below the sticky header. */
+	private show_row(row: HTMLElement): void {
+		if (this.header_el) keep_row_visible(this.contentEl, this.header_el, row);
 	}
 
 	/** File actions for a file's context menu in the sidebar. */

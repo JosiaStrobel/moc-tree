@@ -34,6 +34,8 @@ export class MenuPanel {
 	 * that opened it can still send a click, which must not hit whatever is there now.
 	 */
 	private armed = false;
+	/** True while the rows of a group are shown instead of the top level. */
+	private in_group = false;
 
 	/** `container` is the view's root element, a flex column holding the scroll container. */
 	constructor(private readonly container: HTMLElement) {}
@@ -57,6 +59,14 @@ export class MenuPanel {
 		this.el = null;
 		this.content = null;
 		content?.on_close();
+	}
+
+	/** Back gesture: from a group to the top level, from there close. False while the panel is closed. */
+	back(): boolean {
+		if (!this.content) return false;
+		if (this.in_group) this.render(this.content, null);
+		else this.close();
+		return true;
 	}
 
 	/** Close the panel if its entry is gone; call after the tree changed. */
@@ -100,6 +110,7 @@ export class MenuPanel {
 		const el = this.el;
 		if (!el) return;
 		el.empty();
+		this.in_group = group !== null;
 		const header = el.createDiv({ cls: 'moc-tree-panel-header' });
 		if (group) {
 			const back = header.createDiv({ cls: 'moc-tree-panel-back', attr: { role: 'button', 'aria-label': t('menu.back') } });

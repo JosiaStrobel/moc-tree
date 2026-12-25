@@ -44,6 +44,8 @@ export interface EntryHost {
 	get_index: () => StructureIndex;
 	/** Entry menu below the tree; phones only. */
 	panel: MenuPanel | null;
+	/** Scroll just far enough to show a row. */
+	show_row: (row: HTMLElement) => void;
 }
 
 /** Renders tree entries recursively and handles their clicks. */
@@ -58,6 +60,11 @@ export class TreeEntries {
 	private menu_token = 0;
 
 	constructor(private readonly host: EntryHost) {}
+
+	/** Row whose menu is open, if it is currently drawn. */
+	get marked_row(): HTMLElement | null {
+		return this.menu_row?.isConnected ? this.menu_row : null;
+	}
 
 	/** Mark `row` as the target of the open menu; returns the unmark for the menu's close. */
 	private mark_menu_row(key: string | null, row: HTMLElement): () => void {
@@ -178,7 +185,7 @@ export class TreeEntries {
 				panel,
 			});
 			// The panel makes the tree shorter; keep the pressed row in view.
-			if (panel) row.scrollIntoView({ block: 'nearest' });
+			if (panel) this.host.show_row(row);
 		});
 
 		if (is_open && path !== null) {
