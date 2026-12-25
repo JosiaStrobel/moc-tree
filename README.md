@@ -163,6 +163,10 @@ MOC Tree works only inside your vault and makes no network requests. To build th
 
 The interface is available in English and German and follows Obsidian's language setting.
 
+## Compatibility and feedback
+
+Tested on Linux and Android; iOS, iPadOS, macOS and Windows should work but are untested. Bug reports and feature requests are always welcome: please open an [issue](https://github.com/JosiaStrobel/moc-tree/issues).
+
 ## Development
 
 ```bash
