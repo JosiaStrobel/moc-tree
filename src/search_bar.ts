@@ -1,5 +1,5 @@
 /** Search field of the structure sidebar with the switch for the text search. */
-import { type App, SearchComponent, setIcon, setTooltip } from 'obsidian';
+import { type App, debounce, SearchComponent, setIcon, setTooltip } from 'obsidian';
 import { t } from './i18n';
 import { parse_search_options, type SearchOptions } from './search_options';
 import { query_terms } from './search_query';
@@ -9,11 +9,15 @@ import type { TextIndex } from './text_index';
 /** Local storage key (per device and vault) for the search options. */
 const SEARCH_OPTIONS_KEY = 'moc-tree-search-options';
 
+/** Typing pause before the search starts, in ms. */
+const SEARCH_DELAY_MS = 500;
+
 /**
  * Search field and text search switch (first button of the toolbar, which follows the field on phones);
  * `on_change` runs after the query or the switch changed.
  */
 export class SearchBar {
+	/** Query the tree is filtered by; follows the field after a typing pause. */
 	query = '';
 	/** Folder the search is limited to ("Search in folder"); not stored, so a restart searches everywhere. */
 	scope: SearchScope | null = null;
@@ -22,6 +26,7 @@ export class SearchBar {
 	private readonly toggle_el: HTMLElement;
 	private readonly scope_el: HTMLElement;
 	private options: SearchOptions;
+	private readonly schedule_search = debounce(() => this.search_now(), SEARCH_DELAY_MS, true);
 
 	constructor(
 		parent_el: HTMLElement,
@@ -33,8 +38,11 @@ export class SearchBar {
 		this.options = parse_search_options(app.loadLocalStorage(SEARCH_OPTIONS_KEY));
 		const row = parent_el.createDiv({ cls: 'moc-tree-search-row' });
 		this.search = new SearchComponent(row).onChange((value) => {
-			this.query = value;
-			this.on_change();
+			if (value === '') this.search_now();
+			else this.schedule_search();
+		});
+		this.search.inputEl.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' && !event.isComposing) this.search_now();
 		});
 		this.scope_el = parent_el.createDiv({ cls: 'moc-tree-search-scope' });
 		this.toggle_el = toolbar_el.createDiv({ cls: 'clickable-icon nav-action-button moc-tree-text-toggle' });
@@ -44,6 +52,25 @@ export class SearchBar {
 		this.toggle_el.addEventListener('click', () => this.set_text_search(!this.options.textSearch));
 		this.update_toggle();
 		if (this.options.textSearch) app.workspace.onLayoutReady(() => text_index.start());
+	}
+
+	/** Search for the typed text without waiting for the typing pause. */
+	private search_now(): void {
+		if (this.take_query()) this.on_change();
+	}
+
+	/** Take over the typed text as query; true if it changed. */
+	private take_query(): boolean {
+		this.cancel();
+		const value = this.search.getValue();
+		if (value === this.query) return false;
+		this.query = value;
+		return true;
+	}
+
+	/** Drop a search that still waits for the typing pause. */
+	cancel(): void {
+		this.schedule_search.cancel();
 	}
 
 	/** True if the note text is searched too. */
@@ -63,6 +90,7 @@ export class SearchBar {
 		this.render_scope();
 		this.update_toggle();
 		if (scope) this.search.inputEl.focus();
+		this.take_query();
 		this.on_change();
 	}
 
@@ -91,6 +119,7 @@ export class SearchBar {
 	/** Empty the search field. */
 	clear(): void {
 		this.search.setValue('');
+		this.cancel();
 		this.query = '';
 	}
 
@@ -101,6 +130,7 @@ export class SearchBar {
 		if (on) this.text_index.start();
 		else this.text_index.stop();
 		this.update_toggle();
+		this.take_query();
 		this.on_change();
 	}
 

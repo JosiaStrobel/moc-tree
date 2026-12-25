@@ -144,6 +144,7 @@ export class StructureView extends ItemView {
 		]);
 		this.addChild(this.text_index);
 		this.search = new SearchBar(header, toolbar, this.app, this.text_index, () => this.render());
+		this.register(() => this.search?.cancel());
 		this.register(
 			this.text_index.on_change(() => {
 				if (this.search?.text_search && this.search.query.trim() !== '') this.render();
